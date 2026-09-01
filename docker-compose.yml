@@ -4,11 +4,11 @@ services:
     container_name: distribuidora_db
     restart: always
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: distribuidora_db
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
@@ -22,13 +22,13 @@ services:
       - postgres
     command: npm run start:dev
     environment:
-      NODE_ENV: development
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/distribuidora_db
-      JWT_SECRET: cambia_esto_por_un_secret_seguro
-      JWT_EXPIRES_IN: 8h
-      PORT: 3000
+      NODE_ENV: ${NODE_ENV}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN}
+      PORT: ${PORT}
     ports:
-      - "3000:3000"
+      - "${PORT}:3000"
     volumes:
       - ./backend:/app
       - /app/node_modules
@@ -42,7 +42,7 @@ services:
     depends_on:
       - backend
     ports:
-      - "4200:4200"
+      - "${FRONTEND_PORT}:4200"
     volumes:
       - ./frontend:/app
       - /app/node_modules
