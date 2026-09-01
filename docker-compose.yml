@@ -20,7 +20,9 @@ services:
     restart: always
     depends_on:
       - postgres
+    command: npm run start:dev
     environment:
+      NODE_ENV: development
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/distribuidora_db
       JWT_SECRET: cambia_esto_por_un_secret_seguro
       JWT_EXPIRES_IN: 8h
@@ -40,7 +42,7 @@ services:
     depends_on:
       - backend
     ports:
-      - "4200:80"
+      - "4200:4200"
     volumes:
       - ./frontend:/app
       - /app/node_modules
