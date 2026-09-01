@@ -1,0 +1,330 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum Rol {
+  ADMINISTRADOR
+  VENDEDOR
+  ENCARGADO_STOCK
+  ENCARGADO_DEVOLUCION
+}
+
+enum EstadoVenta {
+  PENDIENTE
+  CONFIRMADA
+  ENTREGADA
+  CANCELADA
+}
+
+enum EstadoCompra {
+  PENDIENTE
+  CONFIRMADA
+  RECIBIDA
+  CANCELADA
+}
+
+enum EstadoDevolucion {
+  PENDIENTE
+  ACEPTADA
+  RECHAZADA
+}
+
+enum TipoMovimientoStock {
+  VENTA
+  COMPRA
+  AJUSTE
+  DEVOLUCION
+}
+
+enum TipoComprobante {
+  FACTURA_A
+  FACTURA_B
+  REMITO
+}
+
+enum TipoComprobanteCompra {
+  FACTURA_A
+  FACTURA_B
+  REMITO_PROVEEDOR
+}
+
+enum CondicionIva {
+  RESPONSABLE_INSCRIPTO
+  MONOTRIBUTISTA
+  EXENTO
+  CONSUMIDOR_FINAL
+}
+
+enum CondicionIvaProveedor {
+  RESPONSABLE_INSCRIPTO
+  MONOTRIBUTISTA
+  EXENTO
+}
+
+// ============================================================
+// MODELOS
+// ============================================================
+
+model Usuario {
+  idUsuario Int      @id @default(autoincrement()) @map("id_usuario")
+  nombre    String   @db.VarChar(100)
+  apellido  String   @db.VarChar(100)
+  email     String   @unique @db.VarChar(100)
+  username  String   @unique @db.VarChar(50)
+  /// Hash bcrypt
+  password  String   @db.VarChar(255)
+  rol       Rol
+  activo    Boolean  @default(true)
+  fechaAlta DateTime @default(now()) @map("fecha_alta")
+
+  // Relaciones
+  compras                 Compra[]
+  ventas                  Venta[]
+  movimientosStock        MovimientoStock[]
+  historialesPrecio       HistorialPrecio[]
+  devolucionesRegistradas Devolucion[]      @relation("UsuarioRegistra")
+  devolucionesRevisadas   Devolucion[]      @relation("UsuarioRevisa")
+}
+
+model Cliente {
+  idCliente    Int          @id @default(autoincrement()) @map("id_cliente")
+  razonSocial  String       @map("razon_social") @db.VarChar(150)
+  cuit         String       @unique @db.VarChar(11)
+  email        String?      @db.VarChar(100)
+  telefono     String?      @db.VarChar(20)
+  direccion    String?      @db.VarChar(200)
+  localidad    String?      @db.VarChar(100)
+  provincia    String?      @db.VarChar(100)
+  condicionIva CondicionIva @map("condicion_iva")
+  activo       Boolean      @default(true)
+  fechaAlta    DateTime     @default(now()) @map("fecha_alta")
+
+  // Relaciones
+  ventas Venta[]
+}
+
+model Proveedor {
+  idProveedor  Int                   @id @default(autoincrement()) @map("id_proveedor")
+  razonSocial  String                @map("razon_social") @db.VarChar(150)
+  cuit         String                @unique @db.VarChar(11)
+  email        String?               @db.VarChar(100)
+  telefono     String?               @db.VarChar(20)
+  direccion    String?               @db.VarChar(200)
+  condicionIva CondicionIvaProveedor @map("condicion_iva")
+  activo       Boolean               @default(true)
+  fechaAlta    DateTime              @default(now()) @map("fecha_alta")
+
+  // Relaciones
+  compras Compra[]
+}
+
+model Categoria {
+  idCategoria Int     @id @default(autoincrement()) @map("id_categoria")
+  nombre      String  @unique @db.VarChar(100)
+  descripcion String? @db.VarChar(200)
+  activo      Boolean @default(true)
+
+  // Relaciones
+  productos Producto[]
+}
+
+model Producto {
+  idProducto               Int      @id @default(autoincrement()) @map("id_producto")
+  idCategoria              Int      @map("id_categoria")
+  codigoInterno            String   @unique @map("codigo_interno") @db.VarChar(50)
+  /// Para escaneo mediante cámara (RF-09)
+  codigoBarras             String?  @unique @map("codigo_barras") @db.VarChar(50)
+  descripcion              String   @db.VarChar(150)
+  unidadMedida             String?  @map("unidad_medida") @db.VarChar(50)
+  precioCosto              Decimal  @default(0) @map("precio_costo") @db.Decimal(10, 2)
+  precioVenta              Decimal  @default(0) @map("precio_venta") @db.Decimal(10, 2)
+  precioVentaMayorista     Decimal  @default(0) @map("precio_venta_mayorista") @db.Decimal(10, 2)
+  stockActual              Int      @default(0) @map("stock_actual")
+  stockMinimo              Int      @default(0) @map("stock_minimo")
+  stockMaximo              Int?     @map("stock_maximo")
+  activo                   Boolean  @default(true)
+  fechaUltimaActualizacion DateTime @default(now()) @map("fecha_ultima_actualizacion")
+
+  // Relaciones
+  categoria          Categoria           @relation(fields: [idCategoria], references: [idCategoria])
+  lotes              Lote[]
+  detallesCompra     DetalleCompra[]
+  detallesVenta      DetalleVenta[]
+  detallesDevolucion DetalleDevolucion[]
+  movimientosStock   MovimientoStock[]
+  historialesPrecio  HistorialPrecio[]
+}
+
+model Lote {
+  idLote           Int      @id @default(autoincrement()) @map("id_lote")
+  idProducto       Int      @map("id_producto")
+  numeroLote       String   @map("numero_lote") @db.VarChar(50)
+  cantidad         Int
+  fechaVencimiento DateTime @map("fecha_vencimiento") @db.Date
+  fechaAlta        DateTime @default(now()) @map("fecha_alta")
+
+  // Relaciones
+  producto          Producto           @relation(fields: [idProducto], references: [idProducto])
+  detallesVentaLote DetalleVentaLote[]
+  movimientosStock  MovimientoStock[]
+}
+
+model Compra {
+  idCompra          Int                   @id @default(autoincrement()) @map("id_compra")
+  idProveedor       Int                   @map("id_proveedor")
+  idUsuario         Int                   @map("id_usuario")
+  numeroComprobante String?               @map("numero_comprobante") @db.VarChar(20)
+  fechaHora         DateTime              @default(now()) @map("fecha_hora")
+  tipoComprobante   TipoComprobanteCompra @map("tipo_comprobante")
+  subtotal          Decimal               @default(0) @db.Decimal(12, 2)
+  total             Decimal               @default(0) @db.Decimal(12, 2)
+  estado            EstadoCompra          @default(PENDIENTE)
+  fechaAlta         DateTime              @default(now()) @map("fecha_alta")
+
+  // Relaciones
+  proveedor Proveedor       @relation(fields: [idProveedor], references: [idProveedor])
+  usuario   Usuario         @relation(fields: [idUsuario], references: [idUsuario])
+  detalles  DetalleCompra[]
+}
+
+model DetalleCompra {
+  idDetalleCompra      Int     @id @default(autoincrement()) @map("id_detalle_compra")
+  idCompra             Int     @map("id_compra")
+  idProducto           Int     @map("id_producto")
+  cantidad             Int
+  /// Precio al momento de la compra, nunca se modifica
+  precioCostoHistorico Decimal @map("precio_costo_historico") @db.Decimal(10, 2)
+  subtotalLinea        Decimal @map("subtotal_linea") @db.Decimal(12, 2)
+
+  // Relaciones
+  compra   Compra   @relation(fields: [idCompra], references: [idCompra])
+  producto Producto @relation(fields: [idProducto], references: [idProducto])
+}
+
+model Venta {
+  idVenta             Int             @id @default(autoincrement()) @map("id_venta")
+  idCliente           Int             @map("id_cliente")
+  idUsuario           Int             @map("id_usuario")
+  numeroComprobante   String          @unique @map("numero_comprobante") @db.VarChar(20)
+  fechaHora           DateTime        @default(now()) @map("fecha_hora")
+  tipoComprobante     TipoComprobante @map("tipo_comprobante")
+  subtotal            Decimal         @default(0) @db.Decimal(12, 2)
+  descuentoPorcentaje Decimal         @default(0) @map("descuento_porcentaje") @db.Decimal(5, 2)
+  total               Decimal         @default(0) @db.Decimal(12, 2)
+  estado              EstadoVenta     @default(PENDIENTE)
+  fechaAlta           DateTime        @default(now()) @map("fecha_alta")
+
+  // Relaciones
+  cliente      Cliente        @relation(fields: [idCliente], references: [idCliente])
+  usuario      Usuario        @relation(fields: [idUsuario], references: [idUsuario])
+  detalles     DetalleVenta[]
+  devoluciones Devolucion[]
+}
+
+model DetalleVenta {
+  idDetalle               Int     @id @default(autoincrement()) @map("id_detalle")
+  idVenta                 Int     @map("id_venta")
+  idProducto              Int     @map("id_producto")
+  cantidad                Int
+  /// Precio al momento de la venta, nunca se modifica
+  precioUnitarioHistorico Decimal @map("precio_unitario_historico") @db.Decimal(10, 2)
+  descuentoPorcentaje     Decimal @default(0) @map("descuento_porcentaje") @db.Decimal(5, 2)
+  subtotalLinea           Decimal @map("subtotal_linea") @db.Decimal(12, 2)
+
+  // Relaciones
+  venta             Venta              @relation(fields: [idVenta], references: [idVenta])
+  producto          Producto           @relation(fields: [idProducto], references: [idProducto])
+  detallesVentaLote DetalleVentaLote[]
+}
+
+model DetalleVentaLote {
+  idDetalleVentaLote Int @id @default(autoincrement()) @map("id_detalle_venta_lote")
+  idDetalleVenta     Int @map("id_detalle_venta")
+  idLote             Int @map("id_lote")
+  /// Unidades descontadas de este lote específico
+  cantidad           Int
+
+  // Relaciones
+  detalleVenta DetalleVenta @relation(fields: [idDetalleVenta], references: [idDetalle])
+  lote         Lote         @relation(fields: [idLote], references: [idLote])
+}
+
+model Devolucion {
+  idDevolucion      Int              @id @default(autoincrement()) @map("id_devolucion")
+  idVenta           Int              @map("id_venta")
+  idUsuario         Int              @map("id_usuario")
+  idUsuarioRevision Int?             @map("id_usuario_revision")
+  fechaHora         DateTime         @default(now()) @map("fecha_hora")
+  /// NULL hasta que se resuelve
+  fechaResolucion   DateTime?        @map("fecha_resolucion")
+  motivo            String           @db.VarChar(300)
+  estado            EstadoDevolucion @default(PENDIENTE)
+  /// Resultado de la revisión
+  observaciones     String?          @db.VarChar(300)
+  fechaAlta         DateTime         @default(now()) @map("fecha_alta")
+
+  // Relaciones
+  venta           Venta               @relation(fields: [idVenta], references: [idVenta])
+  usuarioRegistra Usuario             @relation("UsuarioRegistra", fields: [idUsuario], references: [idUsuario])
+  usuarioRevisa   Usuario?            @relation("UsuarioRevisa", fields: [idUsuarioRevision], references: [idUsuario])
+  detalles        DetalleDevolucion[]
+}
+
+model DetalleDevolucion {
+  idDetalleDevolucion Int @id @default(autoincrement()) @map("id_detalle_devolucion")
+  idDevolucion        Int @map("id_devolucion")
+  idProducto          Int @map("id_producto")
+  cantidad            Int
+
+  // Relaciones
+  devolucion Devolucion @relation(fields: [idDevolucion], references: [idDevolucion])
+  producto   Producto   @relation(fields: [idProducto], references: [idProducto])
+}
+
+model MovimientoStock {
+  idMovimiento  Int                 @id @default(autoincrement()) @map("id_movimiento")
+  idProducto    Int                 @map("id_producto")
+  idUsuario     Int                 @map("id_usuario")
+  idLote        Int?                @map("id_lote")
+  fechaHora     DateTime            @default(now()) @map("fecha_hora")
+  tipoOperacion TipoMovimientoStock @map("tipo_operacion")
+  /// Positivo si ingresa stock, negativo si sale
+  cantidad      Int
+  stockAnterior Int                 @map("stock_anterior")
+  stockNuevo    Int                 @map("stock_nuevo")
+  /// Obligatorio si tipo_operacion = AJUSTE (RN-05)
+  motivo        String?             @db.VarChar(300)
+  /// ID de la venta, compra o devolución que originó el movimiento
+  referenciaId  Int?                @map("referencia_id")
+
+  // Relaciones
+  producto Producto @relation(fields: [idProducto], references: [idProducto])
+  usuario  Usuario  @relation(fields: [idUsuario], references: [idUsuario])
+  lote     Lote?    @relation(fields: [idLote], references: [idLote])
+}
+
+model HistorialPrecio {
+  idHistorial             Int      @id @default(autoincrement()) @map("id_historial")
+  idProducto              Int      @map("id_producto")
+  idUsuario               Int      @map("id_usuario")
+  fechaHora               DateTime @default(now()) @map("fecha_hora")
+  precioCostoAnterior     Decimal? @map("precio_costo_anterior") @db.Decimal(10, 2)
+  precioCostoNuevo        Decimal? @map("precio_costo_nuevo") @db.Decimal(10, 2)
+  precioVentaAnterior     Decimal? @map("precio_venta_anterior") @db.Decimal(10, 2)
+  precioVentaNuevo        Decimal? @map("precio_venta_nuevo") @db.Decimal(10, 2)
+  precioMayoristaAnterior Decimal? @map("precio_mayorista_anterior") @db.Decimal(10, 2)
+  precioMayoristaNuevo    Decimal? @map("precio_mayorista_nuevo") @db.Decimal(10, 2)
+
+  // Relaciones
+  producto Producto @relation(fields: [idProducto], references: [idProducto])
+  usuario  Usuario  @relation(fields: [idUsuario], references: [idUsuario])
+}
