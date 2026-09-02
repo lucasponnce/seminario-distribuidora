@@ -10,14 +10,6 @@ import { AuthService } from '../../../core/auth/auth.service';
     <header class="fixed right-0 top-0 z-10 flex h-16 w-[calc(100%-260px)] items-center justify-between border-b border-outline-variant bg-background px-8">
       <div class="flex items-center gap-4">
         <h1 class="text-h3 font-bold text-on-background">Consola de administración</h1>
-        <div class="relative hidden md:block">
-          <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
-          <input
-            class="w-64 rounded border border-outline-variant bg-surface-container-low py-2 pl-10 pr-4 text-sm text-on-background outline-none transition focus:border-primary"
-            placeholder="Buscar..."
-            type="text"
-          />
-        </div>
       </div>
 
       <div class="flex items-center gap-6">
@@ -32,7 +24,7 @@ import { AuthService } from '../../../core/auth/auth.service';
           <img
             alt="Avatar de usuario"
             class="h-10 w-10 rounded-full border border-outline-variant object-cover"
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuAcxDCR3tC77sQZowTuWExvF0teFcV0RH4BqYs1BJuHFW5MVnwNt33_fA0PuxSpXJldRviiKW9FraR7xpkfh4Kch0olhpMp7cB5dqDgFqGziFCpIq0Ali6mg-n1A_YSenVa5uvEcMFkhHL9Aae9Di5bF9phc8HBNHpu9WwQk6Sg7Fe46gYGWztFW1hNOFlmDfrHuwxsBlhDMvUGzmZe9cG2Gi8QRUOyALbJVg9j9Qj2UM4S9airco28"
+            src="assets/admin-avatar.png"
           />
           <button type="button" (click)="logout()" class="ml-2 rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1.5 text-xs font-medium text-on-background transition hover:bg-surface-container-high">
             Salir

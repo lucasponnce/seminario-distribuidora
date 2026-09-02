@@ -58,6 +58,8 @@ export class SidebarComponent {
   private readonly navItems: NavItem[] = [
     { label: 'Dashboard', path: '/dashboard', icon: 'dashboard' },
     { label: 'Inventario', path: '/inventario', icon: 'inventory_2' },
+    { label: 'Categorías', path: '/categorias', icon: 'category' },
+    { label: 'Productos', path: '/productos', icon: 'wine_bar' },
     { label: 'Ventas', path: '/ventas', icon: 'payments' },
     { label: 'Compras', path: '/compras', icon: 'shopping_cart' },
     { label: 'Reportes', path: '/reportes', icon: 'bar_chart' },

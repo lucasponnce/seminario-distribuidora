@@ -1,0 +1,188 @@
+import { Component, inject, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { NgClass } from '@angular/common';
+
+import { Categoria } from '../../core/models/categoria.model';
+import { CategoriesService } from './categories.service';
+import { CategoryFormComponent } from './category-form.component';
+
+@Component({
+  selector: 'app-categories',
+  standalone: true,
+  imports: [FormsModule, NgClass, CategoryFormComponent],
+  template: `
+    <section class="mx-auto max-w-7xl space-y-6">
+      <div class="flex items-end justify-between">
+        <div>
+          <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Categorías</h2>
+          <p class="mt-1 text-sm text-[#4c4546]">Gestione las categorías de productos de la distribuidora.</p>
+        </div>
+        <button
+          (click)="openCreate()"
+          class="inline-flex items-center gap-2 rounded-lg bg-[#000000] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#303030]"
+        >
+          <span class="material-symbols-outlined text-sm">add</span>
+          Nueva categoría
+        </button>
+      </div>
+
+      <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-sm">
+        <div class="mb-5">
+          <div class="relative w-full max-w-sm">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#7e7576]">search</span>
+            <input
+              [(ngModel)]="searchTerm"
+              (input)="filterCategories()"
+              class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] py-2.5 pl-10 pr-4 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+              placeholder="Buscar categorías..."
+              type="text"
+            />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr class="bg-[#f3f3f3] text-[#4c4546]">
+                <th class="px-4 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Nombre</th>
+                <th class="px-4 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Descripción</th>
+                <th class="px-4 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Estado</th>
+                <th class="w-32 px-4 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Acciones</th>
+              </tr>
+            </thead>
+            <tbody class="text-sm text-[#1b1b1b]">
+              @for (cat of filteredCategories; track cat.idCategoria) {
+                <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
+                  <td class="px-4 py-4 font-semibold">{{ cat.nombre }}</td>
+                  <td class="px-4 py-4 text-[#4c4546]">{{ cat.descripcion || '—' }}</td>
+                  <td class="px-4 py-4">
+                    <span
+                      class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                      [ngClass]="cat.activo ? 'bg-[#e8f5e9] text-[#2e7d32]' : 'bg-[#fff3e0] text-[#ef6c00]'"
+                    >
+                      <span
+                        class="h-1.5 w-1.5 rounded-full"
+                        [ngClass]="cat.activo ? 'bg-[#2e7d32]' : 'bg-[#ef6c00]'"
+                      ></span>
+                      {{ cat.activo ? 'Activo' : 'Inactivo' }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-4">
+                    <div class="flex items-center gap-1">
+                      <button
+                        (click)="openEdit(cat)"
+                        class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
+                        aria-label="Editar"
+                      >
+                        <span class="material-symbols-outlined text-[18px]">edit</span>
+                      </button>
+                      <button
+                        (click)="toggleActivo(cat)"
+                        class="rounded p-1 transition hover:bg-[#f3f3f3]"
+                        [ngClass]="cat.activo ? 'text-[#ef6c00]' : 'text-[#2e7d32]'"
+                        [attr.aria-label]="cat.activo ? 'Desactivar' : 'Activar'"
+                      >
+                        <span class="material-symbols-outlined text-[18px]">
+                          {{ cat.activo ? 'toggle_on' : 'toggle_off' }}
+                        </span>
+                      </button>
+                      <button
+                        (click)="onDelete(cat)"
+                        class="rounded p-1 text-[#4c4546] transition hover:bg-[#ffebee] hover:text-[#ba1a1a]"
+                        aria-label="Eliminar"
+                      >
+                        <span class="material-symbols-outlined text-[18px]">delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4" class="px-4 py-8 text-center text-sm text-[#4c4546]">
+                    No se encontraron categorías.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      @if (showForm) {
+        <app-category-form
+          [categoria]="editingCategoria"
+          (save)="onSave($event)"
+          (cancel)="closeForm()"
+        ></app-category-form>
+      }
+    </section>
+  `,
+})
+export class CategoriesComponent implements OnInit {
+  private readonly categoriesService = inject(CategoriesService);
+
+  allCategories: Categoria[] = [];
+  filteredCategories: Categoria[] = [];
+  searchTerm = '';
+  showForm = false;
+  editingCategoria: Categoria | null = null;
+
+  ngOnInit(): void {
+    this.categoriesService.getAll().subscribe((cats) => {
+      this.allCategories = cats;
+      this.filterCategories();
+    });
+  }
+
+  filterCategories(): void {
+    const term = this.searchTerm.toLowerCase();
+    this.filteredCategories = this.allCategories.filter(
+      (cat) =>
+        cat.nombre.toLowerCase().includes(term) ||
+        (cat.descripcion?.toLowerCase().includes(term) ?? false)
+    );
+  }
+
+  openCreate(): void {
+    this.editingCategoria = null;
+    this.showForm = true;
+  }
+
+  openEdit(cat: Categoria): void {
+    this.editingCategoria = cat;
+    this.showForm = true;
+  }
+
+  closeForm(): void {
+    this.showForm = false;
+    this.editingCategoria = null;
+  }
+
+  onSave(data: Omit<Categoria, 'idCategoria'>): void {
+    try {
+      if (this.editingCategoria) {
+        this.categoriesService.update(this.editingCategoria.idCategoria, data).subscribe({
+          next: () => this.closeForm(),
+          error: (err) => console.error(err),
+        });
+      } else {
+        this.categoriesService.create(data).subscribe({
+          next: () => this.closeForm(),
+          error: (err) => console.error(err),
+        });
+      }
+    } catch (err: any) {
+      console.error(err.message);
+    }
+  }
+
+  toggleActivo(cat: Categoria): void {
+    this.categoriesService.toggleActivo(cat.idCategoria).subscribe();
+  }
+
+  onDelete(cat: Categoria): void {
+    if (confirm(`¿Está seguro de eliminar la categoría "${cat.nombre}"?`)) {
+      this.categoriesService.delete(cat.idCategoria).subscribe();
+    }
+  }
+}

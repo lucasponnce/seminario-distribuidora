@@ -26,6 +26,14 @@ export const routes: Routes = [
         loadComponent: () => import('./features/inventory/inventory.component').then((m) => m.InventoryComponent),
       },
       {
+        path: 'categorias',
+        loadComponent: () => import('./features/categories/categories.component').then((m) => m.CategoriesComponent),
+      },
+      {
+        path: 'productos',
+        loadComponent: () => import('./features/products/products.component').then((m) => m.ProductsComponent),
+      },
+      {
         path: 'ventas',
         loadComponent: () => import('./features/sales/sales.component').then((m) => m.SalesComponent),
       },
