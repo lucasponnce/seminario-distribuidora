@@ -1,0 +1,87 @@
+import { NgFor } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+
+import { AuthService } from '../../../core/auth/auth.service';
+import { UserRole } from '../../../core/auth/auth.model';
+
+interface NavItem {
+  label: string;
+  path: string;
+  icon: string;
+  roles?: UserRole[];
+}
+
+@Component({
+  selector: 'app-sidebar',
+  standalone: true,
+  imports: [NgFor, RouterLink, RouterLinkActive],
+  template: `
+    <aside class="fixed left-0 top-0 z-20 flex h-screen w-[260px] flex-col bg-tertiary-container py-4 text-white shadow-[6px_0_18px_rgba(0,0,0,0.08)]">
+      <div class="mb-8 flex items-center px-6">
+        <img
+          alt="Distribuidora logo"
+          class="h-10 w-auto object-contain"
+          src="assets/logo-distribuidora-dark.png"
+        />
+      </div>
+
+      <nav class="flex flex-1 flex-col gap-1 px-3">
+        <a
+          *ngFor="let item of visibleNavItems"
+          [routerLink]="item.path"
+          routerLinkActive="border-l-4 border-white bg-white/10 text-white"
+          class="flex items-center gap-3 rounded px-4 py-3 text-sm text-on-tertiary-container transition hover:bg-white/5 hover:text-white"
+        >
+          <span class="material-symbols-outlined">{{ item.icon }}</span>
+          <span>{{ item.label }}</span>
+        </a>
+      </nav>
+
+      <div class="mt-auto border-t border-white/10 px-3 pt-4">
+        <button
+          type="button"
+          (click)="logout()"
+          class="flex w-full items-center gap-3 rounded px-4 py-3 text-sm text-on-tertiary-container transition hover:bg-white/5 hover:text-white"
+        >
+          <span class="material-symbols-outlined">logout</span>
+          <span>Cerrar sesión</span>
+        </button>
+      </div>
+    </aside>
+  `,
+})
+export class SidebarComponent {
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+
+  private readonly navItems: NavItem[] = [
+    { label: 'Dashboard', path: '/dashboard', icon: 'dashboard' },
+    { label: 'Inventario', path: '/inventario', icon: 'inventory_2' },
+    { label: 'Ventas', path: '/ventas', icon: 'payments' },
+    { label: 'Compras', path: '/compras', icon: 'shopping_cart' },
+    { label: 'Reportes', path: '/reportes', icon: 'bar_chart' },
+    { label: 'Proveedores', path: '/proveedores', icon: 'conveyor_belt' },
+    { label: 'Clientes', path: '/clientes', icon: 'group' },
+    {
+      label: 'Devoluciones',
+      path: '/devoluciones',
+      icon: 'assignment_return',
+      roles: ['administrador', 'encargado_devolucion'],
+    },
+  ];
+
+  get visibleNavItems(): NavItem[] {
+    const userRole = this.authService.getCurrentUser()?.role;
+    if (!userRole) {
+      return this.navItems;
+    }
+
+    return this.navItems.filter((item) => !item.roles || item.roles.includes(userRole));
+  }
+
+  logout(): void {
+    this.authService.logout();
+    this.router.navigateByUrl('/login');
+  }
+}

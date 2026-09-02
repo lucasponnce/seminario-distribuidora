@@ -1,3 +1,57 @@
 import { Routes } from '@angular/router';
 
-export const routes: Routes = [];
+import { authGuard } from './core/auth/auth.guard';
+import { guestGuard } from './core/auth/guest.guard';
+import { roleGuard } from './core/auth/role.guard';
+import { LayoutComponent } from './features/layout/layout.component';
+
+export const routes: Routes = [
+  {
+    path: 'login',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: '',
+    component: LayoutComponent,
+    canActivate: [authGuard],
+    children: [
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+      },
+      {
+        path: 'inventario',
+        loadComponent: () => import('./features/inventory/inventory.component').then((m) => m.InventoryComponent),
+      },
+      {
+        path: 'ventas',
+        loadComponent: () => import('./features/sales/sales.component').then((m) => m.SalesComponent),
+      },
+      {
+        path: 'compras',
+        loadComponent: () => import('./features/purchases/purchases.component').then((m) => m.PurchasesComponent),
+      },
+      {
+        path: 'reportes',
+        loadComponent: () => import('./features/reports/reports.component').then((m) => m.ReportsComponent),
+      },
+      {
+        path: 'devoluciones',
+        canActivate: [roleGuard],
+        data: { roles: ['administrador', 'encargado_devolucion'] },
+        loadComponent: () => import('./features/returns/returns.component').then((m) => m.ReturnsComponent),
+      },
+      {
+        path: 'clientes',
+        loadComponent: () => import('./features/customers/customers.component').then((m) => m.CustomersComponent),
+      },
+      {
+        path: 'proveedores',
+        loadComponent: () => import('./features/providers/providers.component').then((m) => m.ProvidersComponent),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '/login' },
+];
