@@ -54,15 +54,7 @@ export class AuthService {
         // usersService.create valida duplicados, hashea la contraseña y omite el password
         const usuario = await this.usersService.create(dto);
 
-        // El usuario se registra y queda autenticado directamente con el mismo payload del login
-        const payload = {
-            sub: usuario.idUsuario,
-            username: usuario.username,
-            rol: usuario.rol,
-        };
-
-        const accessToken = await this.jwtService.signAsync(payload);
-
-        return { access_token: accessToken, usuario };
+        // Un administrador crea usuarios; no se genera token de sesión para el usuario nuevo
+        return { usuario };
     }
 }
