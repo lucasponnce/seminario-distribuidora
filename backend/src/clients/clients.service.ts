@@ -25,13 +25,15 @@ export class ClientsService {
 
     // Buscamos a todos los clientes
     async findAll() {
-        return this.prisma.cliente.findMany();
+        return this.prisma.cliente.findMany({
+            where: { activo: true },
+        });
     }
 
     // Buscamos un cliente por id
     async findOne(id: number) {
         const cliente = await this.prisma.cliente.findUnique({
-            where: { idCliente: id },
+            where: { idCliente: id, activo: true },
         });
 
         if (!cliente) {
@@ -67,12 +69,19 @@ export class ClientsService {
         });
     }
 
-    // Eliminamos un cliente
+    // Eliminamos un cliente (baja lógica)
     async remove(id: number) {
-        await this.findOne(id);
-
-        return this.prisma.cliente.delete({
+        const cliente = await this.prisma.cliente.findUnique({
             where: { idCliente: id },
+        });
+
+        if (!cliente) {
+            throw new NotFoundException(`Cliente con id ${id} no encontrado`);
+        }
+
+        return this.prisma.cliente.update({
+            where: { idCliente: id },
+            data: { activo: false },
         });
     }
 }

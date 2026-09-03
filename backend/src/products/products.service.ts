@@ -38,6 +38,7 @@ export class ProductsService {
     // Buscamos todos los productos
     async findAll() {
         return this.prisma.producto.findMany({
+            where: { activo: true },
             include: { categoria: true },
         });
     }
@@ -45,7 +46,7 @@ export class ProductsService {
     // Buscamos producto por id
     async findOne(id: number) {
         const producto = await this.prisma.producto.findUnique({
-            where: { idProducto: id },
+            where: { idProducto: id, activo: true },
             include: { categoria: true },
         });
 
@@ -76,12 +77,19 @@ export class ProductsService {
         });
     }
 
-    // Eliminamos un producto
+    // Eliminamos un producto (baja lógica)
     async remove(id: number) {
-        await this.findOne(id);
-
-        return this.prisma.producto.delete({
+        const producto = await this.prisma.producto.findUnique({
             where: { idProducto: id },
+        });
+
+        if (!producto) {
+            throw new NotFoundException(`Producto con id ${id} no encontrado`);
+        }
+
+        return this.prisma.producto.update({
+            where: { idProducto: id },
+            data: { activo: false },
         });
     }
 }

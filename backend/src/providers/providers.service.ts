@@ -25,13 +25,15 @@ export class ProvidersService {
 
     // Buscamos a todos los proveedores
     async findAll() {
-        return this.prisma.proveedor.findMany();
+        return this.prisma.proveedor.findMany({
+            where: { activo: true },
+        });
     }
 
     // Buscamos un proveedor por id
     async findOne(id: number) {
         const proveedor = await this.prisma.proveedor.findUnique({
-            where: { idProveedor: id },
+            where: { idProveedor: id, activo: true },
         });
 
         if (!proveedor) {
@@ -67,12 +69,19 @@ export class ProvidersService {
         });
     }
 
-    // Eliminamos un proveedor
+    // Eliminamos un proveedor (baja lógica)
     async remove(id: number) {
-        await this.findOne(id);
-
-        return this.prisma.proveedor.delete({
+        const proveedor = await this.prisma.proveedor.findUnique({
             where: { idProveedor: id },
+        });
+
+        if (!proveedor) {
+            throw new NotFoundException(`Proveedor con id ${id} no encontrado`);
+        }
+
+        return this.prisma.proveedor.update({
+            where: { idProveedor: id },
+            data: { activo: false },
         });
     }
 }

@@ -50,6 +50,7 @@ export class UsersService {
     // Buscamos todos los usuarios
     async findAll() {
         return this.prisma.usuario.findMany({
+            where: { activo: true },
             select: {
                 idUsuario: true,
                 nombre: true,
@@ -66,7 +67,7 @@ export class UsersService {
     // Buscamos un usuario por id
     async findOne(id: number) {
         const usuario = await this.prisma.usuario.findUnique({
-            where: { idUsuario: id },
+            where: { idUsuario: id, activo: true },
             select: {
                 idUsuario: true,
                 nombre: true,
@@ -113,13 +114,20 @@ export class UsersService {
         });
     }
 
-    // Eliminamos un usuario por id
+    // Eliminamos un usuario por id (baja lógica)
     async remove(id: number) {
         // Verificamos que exista
-        await this.findOne(id);
-
-        return this.prisma.usuario.delete({
+        const usuario = await this.prisma.usuario.findUnique({
             where: { idUsuario: id },
+        });
+
+        if (!usuario) {
+            throw new NotFoundException(`Usuario con id ${id} no encontrado`);
+        }
+
+        return this.prisma.usuario.update({
+            where: { idUsuario: id },
+            data: { activo: false },
         });
     }
 }
