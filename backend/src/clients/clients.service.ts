@@ -1,0 +1,78 @@
+import { ConflictException, Injectable, NotFoundException, } from '@nestjs/common';
+import { PrismaService } from 'src/prisma/prisma.service';
+import { CreateClientDto } from './dto/create-client.dto';
+import { UpdateClientDto } from './dto/update-client.dto';
+
+@Injectable()
+export class ClientsService {
+    constructor(private readonly prisma: PrismaService) {}
+
+    // Creamos el cliente
+    async create(dto: CreateClientDto) {
+        // Verificamos primero que el CUIT no esté registrado
+        const existe = await this.prisma.cliente.findUnique({
+            where: { cuit: dto.cuit },
+        });
+
+        if (existe) {
+            throw new ConflictException('El CUIT ya está registrado');
+        }
+
+        return this.prisma.cliente.create({
+            data: dto,
+        });
+    }
+
+    // Buscamos a todos los clientes
+    async findAll() {
+        return this.prisma.cliente.findMany();
+    }
+
+    // Buscamos un cliente por id
+    async findOne(id: number) {
+        const cliente = await this.prisma.cliente.findUnique({
+            where: { idCliente: id },
+        });
+
+        if (!cliente) {
+            throw new NotFoundException(`Cliente con id ${id} no encontrado`);
+        }
+
+        return cliente;
+    }
+
+    // Actualizamos un cliente
+    async update(id: number, dto: UpdateClientDto) {
+        await this.findOne(id);
+
+        // Si se cambia el CUIT, verificamos que no pertenezca a otro cliente
+        if (dto.cuit) {
+            const existe = await this.prisma.cliente.findFirst({
+                where: {
+                    cuit: dto.cuit,
+                    NOT: {
+                        idCliente: id,
+                    },
+                },
+            });
+
+            if (existe) {
+                throw new ConflictException('El CUIT ya está registrado');
+            }
+        }
+
+        return this.prisma.cliente.update({
+            where: { idCliente: id },
+            data: dto,
+        });
+    }
+
+    // Eliminamos un cliente
+    async remove(id: number) {
+        await this.findOne(id);
+
+        return this.prisma.cliente.delete({
+            where: { idCliente: id },
+        });
+    }
+}

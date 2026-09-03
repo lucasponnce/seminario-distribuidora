@@ -4,8 +4,16 @@ import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { CategoriesModule } from './categories/categories.module';
 import { ProductsModule } from './products/products.module';
+import { ClientsModule } from './clients/clients.module';
 
 @Module({
-  imports: [PrismaModule, UsersModule, AuthModule, CategoriesModule, ProductsModule],
+  imports: [
+    PrismaModule,
+    UsersModule,
+    AuthModule,
+    CategoriesModule,
+    ProductsModule,
+    ClientsModule,
+  ],
 })
 export class AppModule {}
