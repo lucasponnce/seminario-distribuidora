@@ -1,29 +1,35 @@
-import { IsEmail, IsEnum, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsEnum,
+  IsNotEmpty,
+  IsString,
+  MinLength,
+} from 'class-validator';
 import { Rol } from '../../generated/prisma/client';
 
 export class RegisterDto {
-    @IsString()
-    @IsNotEmpty()
-    nombre!: string;
+  @IsString()
+  @IsNotEmpty()
+  nombre!: string;
 
-    @IsString()
-    @IsNotEmpty()
-    apellido!: string;
+  @IsString()
+  @IsNotEmpty()
+  apellido!: string;
 
-    @IsEmail()
-    @IsNotEmpty()
-    email!: string;
+  @IsEmail()
+  @IsNotEmpty()
+  email!: string;
 
-    @IsString()
-    @IsNotEmpty()
-    username!: string;
+  @IsString()
+  @IsNotEmpty()
+  username!: string;
 
-    @IsString()
-    @IsNotEmpty()
-    @MinLength(8)
-    password!: string;
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(8)
+  password!: string;
 
-    @IsEnum(Rol)
-    @IsNotEmpty()
-    rol!: Rol;
+  @IsEnum(Rol)
+  @IsNotEmpty()
+  rol!: Rol;
 }

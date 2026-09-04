@@ -1,87 +1,91 @@
-import { ConflictException, Injectable, NotFoundException, } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateClientDto } from './dto/create-client.dto';
 import { UpdateClientDto } from './dto/update-client.dto';
 
 @Injectable()
 export class ClientsService {
-    constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
-    // Creamos el cliente
-    async create(dto: CreateClientDto) {
-        // Verificamos primero que el CUIT no esté registrado
-        const existe = await this.prisma.cliente.findUnique({
-            where: { cuit: dto.cuit },
-        });
+  // Creamos el cliente
+  async create(dto: CreateClientDto) {
+    // Verificamos primero que el CUIT no esté registrado
+    const existe = await this.prisma.cliente.findUnique({
+      where: { cuit: dto.cuit },
+    });
 
-        if (existe) {
-            throw new ConflictException('El CUIT ya está registrado');
-        }
-
-        return this.prisma.cliente.create({
-            data: dto,
-        });
+    if (existe) {
+      throw new ConflictException('El CUIT ya está registrado');
     }
 
-    // Buscamos a todos los clientes
-    async findAll() {
-        return this.prisma.cliente.findMany({
-            where: { activo: true },
-        });
+    return this.prisma.cliente.create({
+      data: dto,
+    });
+  }
+
+  // Buscamos a todos los clientes
+  async findAll() {
+    return this.prisma.cliente.findMany({
+      where: { activo: true },
+    });
+  }
+
+  // Buscamos un cliente por id
+  async findOne(id: number) {
+    const cliente = await this.prisma.cliente.findUnique({
+      where: { idCliente: id, activo: true },
+    });
+
+    if (!cliente) {
+      throw new NotFoundException(`Cliente con id ${id} no encontrado`);
     }
 
-    // Buscamos un cliente por id
-    async findOne(id: number) {
-        const cliente = await this.prisma.cliente.findUnique({
-            where: { idCliente: id, activo: true },
-        });
+    return cliente;
+  }
 
-        if (!cliente) {
-            throw new NotFoundException(`Cliente con id ${id} no encontrado`);
-        }
+  // Actualizamos un cliente
+  async update(id: number, dto: UpdateClientDto) {
+    await this.findOne(id);
 
-        return cliente;
+    // Si se cambia el CUIT, verificamos que no pertenezca a otro cliente
+    if (dto.cuit) {
+      const existe = await this.prisma.cliente.findFirst({
+        where: {
+          cuit: dto.cuit,
+          NOT: {
+            idCliente: id,
+          },
+        },
+      });
+
+      if (existe) {
+        throw new ConflictException('El CUIT ya está registrado');
+      }
     }
 
-    // Actualizamos un cliente
-    async update(id: number, dto: UpdateClientDto) {
-        await this.findOne(id);
+    return this.prisma.cliente.update({
+      where: { idCliente: id },
+      data: dto,
+    });
+  }
 
-        // Si se cambia el CUIT, verificamos que no pertenezca a otro cliente
-        if (dto.cuit) {
-            const existe = await this.prisma.cliente.findFirst({
-                where: {
-                    cuit: dto.cuit,
-                    NOT: {
-                        idCliente: id,
-                    },
-                },
-            });
+  // Eliminamos un cliente (baja lógica)
+  async remove(id: number) {
+    const cliente = await this.prisma.cliente.findUnique({
+      where: { idCliente: id },
+    });
 
-            if (existe) {
-                throw new ConflictException('El CUIT ya está registrado');
-            }
-        }
-
-        return this.prisma.cliente.update({
-            where: { idCliente: id },
-            data: dto,
-        });
+    if (!cliente) {
+      throw new NotFoundException(`Cliente con id ${id} no encontrado`);
     }
 
-    // Eliminamos un cliente (baja lógica)
-    async remove(id: number) {
-        const cliente = await this.prisma.cliente.findUnique({
-            where: { idCliente: id },
-        });
-
-        if (!cliente) {
-            throw new NotFoundException(`Cliente con id ${id} no encontrado`);
-        }
-
-        return this.prisma.cliente.update({
-            where: { idCliente: id },
-            data: { activo: false },
-        });
-    }
+    return this.prisma.cliente.update({
+      where: { idCliente: id },
+      data: { activo: false },
+    });
+  }
 }

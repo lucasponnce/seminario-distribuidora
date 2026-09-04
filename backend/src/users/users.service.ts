@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -6,128 +10,125 @@ import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class UsersService {
-    constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
-    // Creamos un usuario
-    async create(dto: CreateUserDto) {
-        // Acá verificamos que el email y el username no estén en uso
-        const existe = await this.prisma.usuario.findFirst({
-            where: {
-                OR: [
-                    { email: dto.email },
-                    { username: dto.username },
-                ],
-            },
-        });
+  // Creamos un usuario
+  async create(dto: CreateUserDto) {
+    // Acá verificamos que el email y el username no estén en uso
+    const existe = await this.prisma.usuario.findFirst({
+      where: {
+        OR: [{ email: dto.email }, { username: dto.username }],
+      },
+    });
 
-        // Lanzamos error por si ya existe alguno o los dos
-        if (existe) {
-            throw new ConflictException('El email o username ya está en uso');
-        }
-
-        // Hasheamos la contraseña antes de guardarla
-        const hash = await bcrypt.hash(dto.password, 10);
-
-        return this.prisma.usuario.create({
-            data: {
-                ...dto,
-                password: hash,
-            },
-            // No hay que devolver la contraseña
-            select: {
-                idUsuario: true,
-                nombre: true,
-                apellido: true,
-                email: true,
-                username: true,
-                rol: true,
-                activo: true,
-                fechaAlta: true,
-            },
-        });
+    // Lanzamos error por si ya existe alguno o los dos
+    if (existe) {
+      throw new ConflictException('El email o username ya está en uso');
     }
 
-    // Buscamos todos los usuarios
-    async findAll() {
-        return this.prisma.usuario.findMany({
-            where: { activo: true },
-            select: {
-                idUsuario: true,
-                nombre: true,
-                apellido: true,
-                email: true,
-                username: true,
-                rol: true,
-                activo: true,
-                fechaAlta: true,
-            },
-        });
+    // Hasheamos la contraseña antes de guardarla
+    const hash = await bcrypt.hash(dto.password, 10);
+
+    return this.prisma.usuario.create({
+      data: {
+        ...dto,
+        password: hash,
+      },
+      // No hay que devolver la contraseña
+      select: {
+        idUsuario: true,
+        nombre: true,
+        apellido: true,
+        email: true,
+        username: true,
+        rol: true,
+        activo: true,
+        fechaAlta: true,
+      },
+    });
+  }
+
+  // Buscamos todos los usuarios
+  async findAll() {
+    return this.prisma.usuario.findMany({
+      where: { activo: true },
+      select: {
+        idUsuario: true,
+        nombre: true,
+        apellido: true,
+        email: true,
+        username: true,
+        rol: true,
+        activo: true,
+        fechaAlta: true,
+      },
+    });
+  }
+
+  // Buscamos un usuario por id
+  async findOne(id: number) {
+    const usuario = await this.prisma.usuario.findUnique({
+      where: { idUsuario: id, activo: true },
+      select: {
+        idUsuario: true,
+        nombre: true,
+        apellido: true,
+        email: true,
+        username: true,
+        rol: true,
+        activo: true,
+        fechaAlta: true,
+      },
+    });
+
+    // Si no existe un usuario con ese id, avisamos
+    if (!usuario) {
+      throw new NotFoundException(`Usuario con id ${id} no encontrado`);
     }
 
-    // Buscamos un usuario por id
-    async findOne(id: number) {
-        const usuario = await this.prisma.usuario.findUnique({
-            where: { idUsuario: id, activo: true },
-            select: {
-                idUsuario: true,
-                nombre: true,
-                apellido: true,
-                email: true,
-                username: true,
-                rol: true,
-                activo: true,
-                fechaAlta: true,
-            },
-        });
+    return usuario;
+  }
 
-        // Si no existe un usuario con ese id, avisamos
-        if (!usuario) {
-            throw new NotFoundException(`Usuario con id ${id} no encontrado`);
-        }
+  // Actualizamos los datos de un usuario
+  async update(id: number, dto: UpdateUserDto) {
+    // Verificamos que exista
+    await this.findOne(id);
 
-        return usuario;
+    // Si se actualiza la contraseña, volvemos a hashearla
+    if (dto.password) {
+      dto.password = await bcrypt.hash(dto.password, 10);
     }
 
-    // Actualizamos los datos de un usuario
-    async update(id: number, dto: UpdateUserDto) {
-        // Verificamos que exista
-        await this.findOne(id);
+    return this.prisma.usuario.update({
+      where: { idUsuario: id },
+      data: dto,
+      select: {
+        idUsuario: true,
+        nombre: true,
+        apellido: true,
+        email: true,
+        username: true,
+        rol: true,
+        activo: true,
+        fechaAlta: true,
+      },
+    });
+  }
 
-        // Si se actualiza la contraseña, volvemos a hashearla
-        if (dto.password) {
-            dto.password = await bcrypt.hash(dto.password, 10);
-        }
+  // Eliminamos un usuario por id (baja lógica)
+  async remove(id: number) {
+    // Verificamos que exista
+    const usuario = await this.prisma.usuario.findUnique({
+      where: { idUsuario: id },
+    });
 
-        return this.prisma.usuario.update({
-            where: { idUsuario: id },
-            data: dto,
-            select: {
-                idUsuario: true,
-                nombre: true,
-                apellido: true,
-                email: true,
-                username: true,
-                rol: true,
-                activo: true,
-                fechaAlta: true,
-            },
-        });
+    if (!usuario) {
+      throw new NotFoundException(`Usuario con id ${id} no encontrado`);
     }
 
-    // Eliminamos un usuario por id (baja lógica)
-    async remove(id: number) {
-        // Verificamos que exista
-        const usuario = await this.prisma.usuario.findUnique({
-            where: { idUsuario: id },
-        });
-
-        if (!usuario) {
-            throw new NotFoundException(`Usuario con id ${id} no encontrado`);
-        }
-
-        return this.prisma.usuario.update({
-            where: { idUsuario: id },
-            data: { activo: false },
-        });
-    }
+    return this.prisma.usuario.update({
+      where: { idUsuario: id },
+      data: { activo: false },
+    });
+  }
 }
