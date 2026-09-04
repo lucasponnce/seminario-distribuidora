@@ -22,15 +22,24 @@ export class ProvidersService {
       throw new ConflictException('El CUIT ya está registrado');
     }
 
-    return this.prisma.proveedor.create({
-      data: dto,
-    });
+    try {
+      return await this.prisma.proveedor.create({
+        data: dto,
+      });
+    } catch (error) {
+      // Solapamiento por carrera de concurrencia
+      if (esErrorDuplicadoDePrisma(error)) {
+        throw new ConflictException('El CUIT ya está registrado');
+      }
+      throw error;
+    }
   }
 
   // Buscamos a todos los proveedores
   async findAll() {
     return this.prisma.proveedor.findMany({
       where: { activo: true },
+      orderBy: { idProveedor: 'asc' },
     });
   }
 
@@ -49,7 +58,14 @@ export class ProvidersService {
 
   // Actualizamos un proveedor
   async update(id: number, dto: UpdateProviderDto) {
-    await this.findOne(id);
+    // Buscamos sin filtrar por activo para permitir reactivar proveedores dados de baja
+    const proveedor = await this.prisma.proveedor.findUnique({
+      where: { idProveedor: id },
+    });
+
+    if (!proveedor) {
+      throw new NotFoundException(`Proveedor con id ${id} no encontrado`);
+    }
 
     // Si se cambia el CUIT, verificamos que no pertenezca a otro proveedor
     if (dto.cuit) {
@@ -67,10 +83,18 @@ export class ProvidersService {
       }
     }
 
-    return this.prisma.proveedor.update({
-      where: { idProveedor: id },
-      data: dto,
-    });
+    try {
+      return await this.prisma.proveedor.update({
+        where: { idProveedor: id },
+        data: dto,
+      });
+    } catch (error) {
+      // Solapamiento por carrera de concurrencia
+      if (esErrorDuplicadoDePrisma(error)) {
+        throw new ConflictException('El CUIT ya está registrado');
+      }
+      throw error;
+    }
   }
 
   // Eliminamos un proveedor (baja lógica)
@@ -88,4 +112,13 @@ export class ProvidersService {
       data: { activo: false },
     });
   }
+}
+
+function esErrorDuplicadoDePrisma(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: string }).code === 'P2002'
+  );
 }
