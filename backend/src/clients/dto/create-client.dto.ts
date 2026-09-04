@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsString,
   Length,
+  Matches,
 } from 'class-validator';
 import { CondicionIva } from 'src/generated/prisma/enums';
 
@@ -16,6 +17,9 @@ export class CreateClientDto {
   @IsString()
   @IsNotEmpty()
   @Length(11, 11)
+  @Matches(/^\d{11}$/, {
+    message: 'El CUIT debe contener solo números (11 dígitos)',
+  })
   cuit!: string;
 
   @IsOptional()

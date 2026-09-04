@@ -43,6 +43,8 @@ export class ClientsController {
     return this.clientsService.update(id, dto);
   }
 
+  @UseGuards(RolesGuard)
+  @Roles(Rol.ADMINISTRADOR)
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.clientsService.remove(id);

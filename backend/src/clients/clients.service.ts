@@ -22,15 +22,24 @@ export class ClientsService {
       throw new ConflictException('El CUIT ya está registrado');
     }
 
-    return this.prisma.cliente.create({
-      data: dto,
-    });
+    try {
+      return await this.prisma.cliente.create({
+        data: dto,
+      });
+    } catch (error) {
+      // Solapamiento por carrera de concurrencia
+      if (esErrorDuplicadoDePrisma(error)) {
+        throw new ConflictException('El CUIT ya está registrado');
+      }
+      throw error;
+    }
   }
 
   // Buscamos a todos los clientes
   async findAll() {
     return this.prisma.cliente.findMany({
       where: { activo: true },
+      orderBy: { idCliente: 'asc' },
     });
   }
 
@@ -49,7 +58,14 @@ export class ClientsService {
 
   // Actualizamos un cliente
   async update(id: number, dto: UpdateClientDto) {
-    await this.findOne(id);
+    // Buscamos sin filtrar por activo para permitir reactivar clientes dados de baja
+    const cliente = await this.prisma.cliente.findUnique({
+      where: { idCliente: id },
+    });
+
+    if (!cliente) {
+      throw new NotFoundException(`Cliente con id ${id} no encontrado`);
+    }
 
     // Si se cambia el CUIT, verificamos que no pertenezca a otro cliente
     if (dto.cuit) {
@@ -67,10 +83,18 @@ export class ClientsService {
       }
     }
 
-    return this.prisma.cliente.update({
-      where: { idCliente: id },
-      data: dto,
-    });
+    try {
+      return await this.prisma.cliente.update({
+        where: { idCliente: id },
+        data: dto,
+      });
+    } catch (error) {
+      // Solapamiento por carrera de concurrencia
+      if (esErrorDuplicadoDePrisma(error)) {
+        throw new ConflictException('El CUIT ya está registrado');
+      }
+      throw error;
+    }
   }
 
   // Eliminamos un cliente (baja lógica)
@@ -88,4 +112,13 @@ export class ClientsService {
       data: { activo: false },
     });
   }
+}
+
+function esErrorDuplicadoDePrisma(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: string }).code === 'P2002'
+  );
 }
