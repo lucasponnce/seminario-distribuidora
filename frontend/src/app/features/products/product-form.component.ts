@@ -89,11 +89,8 @@ import { CategoriesService } from '../categories/categories.service';
                 class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
               >
                 <option value="">Seleccionar...</option>
-                <option value="Unidad">Unidad</option>
                 <option value="Litro">Litro</option>
                 <option value="Mililitro">Mililitro</option>
-                <option value="Kilogramo">Kilogramo</option>
-                <option value="Gramo">Gramo</option>
               </select>
             </div>
           </div>
