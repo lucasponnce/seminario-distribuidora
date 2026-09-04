@@ -23,15 +23,24 @@ export class CategoriesService {
       throw new ConflictException('La categoría ya existe');
     }
 
-    return this.prisma.categoria.create({
-      data: dto,
-    });
+    try {
+      return await this.prisma.categoria.create({
+        data: dto,
+      });
+    } catch (error) {
+      // Solapamiento por carrera de concurrencia
+      if (esErrorDuplicadoDePrisma(error)) {
+        throw new ConflictException('La categoría ya existe');
+      }
+      throw error;
+    }
   }
 
   // Buscamos todas
   async findAll() {
     return this.prisma.categoria.findMany({
       where: { activo: true },
+      orderBy: { idCategoria: 'asc' },
     });
   }
 
@@ -51,12 +60,43 @@ export class CategoriesService {
 
   // Actualizamos una categoría específica
   async update(id: number, dto: UpdateCategoryDto) {
-    await this.findOne(id);
-
-    return this.prisma.categoria.update({
+    // Buscamos sin filtrar por activo para permitir reactivar categorías dadas de baja
+    const categoria = await this.prisma.categoria.findUnique({
       where: { idCategoria: id },
-      data: dto,
     });
+
+    if (!categoria) {
+      throw new NotFoundException(`Categoría con id ${id} no encontrada`);
+    }
+
+    // Si se cambia el nombre, verificamos que no pertenezca a otra categoría
+    if (dto.nombre) {
+      const existe = await this.prisma.categoria.findFirst({
+        where: {
+          nombre: dto.nombre,
+          NOT: {
+            idCategoria: id,
+          },
+        },
+      });
+
+      if (existe) {
+        throw new ConflictException('La categoría ya existe');
+      }
+    }
+
+    try {
+      return await this.prisma.categoria.update({
+        where: { idCategoria: id },
+        data: dto,
+      });
+    } catch (error) {
+      // Solapamiento por carrera de concurrencia
+      if (esErrorDuplicadoDePrisma(error)) {
+        throw new ConflictException('La categoría ya existe');
+      }
+      throw error;
+    }
   }
 
   // Eliminamos una categoría específica (baja lógica)
@@ -74,4 +114,13 @@ export class CategoriesService {
       data: { activo: false },
     });
   }
+}
+
+function esErrorDuplicadoDePrisma(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: string }).code === 'P2002'
+  );
 }
