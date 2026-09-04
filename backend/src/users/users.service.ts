@@ -29,29 +29,38 @@ export class UsersService {
     // Hasheamos la contraseña antes de guardarla
     const hash = await bcrypt.hash(dto.password, 10);
 
-    return this.prisma.usuario.create({
-      data: {
-        ...dto,
-        password: hash,
-      },
-      // No hay que devolver la contraseña
-      select: {
-        idUsuario: true,
-        nombre: true,
-        apellido: true,
-        email: true,
-        username: true,
-        rol: true,
-        activo: true,
-        fechaAlta: true,
-      },
-    });
+    try {
+      return await this.prisma.usuario.create({
+        data: {
+          ...dto,
+          password: hash,
+        },
+        // No hay que devolver la contraseña
+        select: {
+          idUsuario: true,
+          nombre: true,
+          apellido: true,
+          email: true,
+          username: true,
+          rol: true,
+          activo: true,
+          fechaAlta: true,
+        },
+      });
+    } catch (error) {
+      // Solapamiento por carrera de concurrencia
+      if (esErrorDuplicadoDePrisma(error)) {
+        throw new ConflictException('El email o username ya está en uso');
+      }
+      throw error;
+    }
   }
 
   // Buscamos todos los usuarios
   async findAll() {
     return this.prisma.usuario.findMany({
       where: { activo: true },
+      orderBy: { idUsuario: 'asc' },
       select: {
         idUsuario: true,
         nombre: true,
@@ -91,28 +100,61 @@ export class UsersService {
 
   // Actualizamos los datos de un usuario
   async update(id: number, dto: UpdateUserDto) {
-    // Verificamos que exista
-    await this.findOne(id);
+    // Buscamos sin filtrar por activo para permitir reactivar usuarios dados de baja
+    const usuario = await this.prisma.usuario.findUnique({
+      where: { idUsuario: id },
+    });
+
+    if (!usuario) {
+      throw new NotFoundException(`Usuario con id ${id} no encontrado`);
+    }
+
+    // Si se cambia el email o el username, verificamos que no estén en uso por otro usuario
+    if (dto.email || dto.username) {
+      const existe = await this.prisma.usuario.findFirst({
+        where: {
+          OR: [
+            ...(dto.email ? [{ email: dto.email }] : []),
+            ...(dto.username ? [{ username: dto.username }] : []),
+          ],
+          NOT: {
+            idUsuario: id,
+          },
+        },
+      });
+
+      if (existe) {
+        throw new ConflictException('El email o username ya está en uso');
+      }
+    }
 
     // Si se actualiza la contraseña, volvemos a hashearla
     if (dto.password) {
       dto.password = await bcrypt.hash(dto.password, 10);
     }
 
-    return this.prisma.usuario.update({
-      where: { idUsuario: id },
-      data: dto,
-      select: {
-        idUsuario: true,
-        nombre: true,
-        apellido: true,
-        email: true,
-        username: true,
-        rol: true,
-        activo: true,
-        fechaAlta: true,
-      },
-    });
+    try {
+      return await this.prisma.usuario.update({
+        where: { idUsuario: id },
+        data: dto,
+        select: {
+          idUsuario: true,
+          nombre: true,
+          apellido: true,
+          email: true,
+          username: true,
+          rol: true,
+          activo: true,
+          fechaAlta: true,
+        },
+      });
+    } catch (error) {
+      // Solapamiento por carrera de concurrencia
+      if (esErrorDuplicadoDePrisma(error)) {
+        throw new ConflictException('El email o username ya está en uso');
+      }
+      throw error;
+    }
   }
 
   // Eliminamos un usuario por id (baja lógica)
@@ -131,4 +173,13 @@ export class UsersService {
       data: { activo: false },
     });
   }
+}
+
+function esErrorDuplicadoDePrisma(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: string }).code === 'P2002'
+  );
 }
