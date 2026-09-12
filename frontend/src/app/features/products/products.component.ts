@@ -163,7 +163,7 @@ export class ProductsComponent implements OnInit {
     this.filteredProducts = this.allProducts.filter(
       (p) =>
         p.codigoInterno.toLowerCase().includes(term) ||
-        p.descripcion.toLowerCase().includes(term) ||
+        p.descripcion?.toLowerCase().includes(term) ||
         this.getCategoryName(p.idCategoria).toLowerCase().includes(term)
     );
   }
@@ -214,7 +214,7 @@ export class ProductsComponent implements OnInit {
   }
 
   onDelete(prod: Producto): void {
-    if (confirm(`¿Está seguro de eliminar el producto "${prod.descripcion}"?`)) {
+    if (confirm(`¿Está seguro de eliminar el producto "${prod.descripcion ?? ''}"?`)) {
       this.productsService.delete(prod.idProducto).subscribe();
     }
   }

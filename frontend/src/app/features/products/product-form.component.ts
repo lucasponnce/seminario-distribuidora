@@ -47,17 +47,13 @@ import { CategoriesService } from '../categories/categories.service';
 
           <div>
             <label class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4c4546]">
-              Descripción *
+              Descripción
             </label>
             <input
               formControlName="descripcion"
               maxlength="150"
               class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
-              [style.border-color]="(form.get('descripcion')?.touched && form.get('descripcion')?.invalid) ? '#ba1a1a' : ''"
             />
-            @if (form.get('descripcion')?.touched && form.get('descripcion')?.hasError('required')) {
-              <p class="mt-1 text-xs text-[#ba1a1a]">Requerido.</p>
-            }
           </div>
 
           <div class="grid grid-cols-2 gap-4">
@@ -140,12 +136,10 @@ import { CategoriesService } from '../categories/categories.service';
               <label class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4c4546]">
                 Stock actual
               </label>
-              <input
-                type="number"
-                formControlName="stockActual"
-                min="0"
-                class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
-              />
+              <p class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b]">
+                {{ form.get('stockActual')?.value }}
+              </p>
+              <p class="mt-1 text-xs text-[#7e7576]">Se actualiza automáticamente con los movimientos de stock.</p>
             </div>
 
             <div>
@@ -173,15 +167,17 @@ import { CategoriesService } from '../categories/categories.service';
             </div>
           </div>
 
-          <div class="flex items-center gap-3">
-            <label class="relative inline-flex cursor-pointer items-center">
-              <input type="checkbox" formControlName="activo" class="peer sr-only" />
-              <div class="h-6 w-11 rounded-full bg-[#cfcfcf] transition peer-checked:bg-[#2e7d32]">
-                <div class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition peer-checked:translate-x-5"></div>
-              </div>
-            </label>
-            <span class="text-sm text-[#1b1b1b]">{{ form.get('activo')?.value ? 'Activo' : 'Inactivo' }}</span>
-          </div>
+          @if (producto) {
+            <div class="flex items-center gap-3">
+              <label class="relative inline-flex cursor-pointer items-center">
+                <input type="checkbox" formControlName="activo" class="peer sr-only" />
+                <div class="h-6 w-11 rounded-full bg-[#cfcfcf] transition peer-checked:bg-[#2e7d32]">
+                  <div class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition peer-checked:translate-x-5"></div>
+                </div>
+              </label>
+              <span class="text-sm text-[#1b1b1b]">{{ form.get('activo')?.value ? 'Activo' : 'Inactivo' }}</span>
+            </div>
+          }
 
           @if (errorMessage) {
             <p class="text-sm text-[#ba1a1a]">{{ errorMessage }}</p>
@@ -224,7 +220,7 @@ export class ProductFormComponent implements OnChanges {
     this.form = this.fb.group({
       codigoInterno: ['', [Validators.required, Validators.maxLength(50)]],
       codigoBarras: ['', [Validators.maxLength(50)]],
-      descripcion: ['', [Validators.required, Validators.maxLength(150)]],
+      descripcion: ['', [Validators.maxLength(150)]],
       idCategoria: ['', Validators.required],
       unidadMedida: [''],
       precioCosto: [0, [Validators.required, Validators.min(0)]],
@@ -267,7 +263,7 @@ export class ProductFormComponent implements OnChanges {
     this.save.emit({
       codigoInterno: v.codigoInterno.trim().toUpperCase(),
       codigoBarras: v.codigoBarras?.trim() || null,
-      descripcion: v.descripcion.trim(),
+      descripcion: v.descripcion ? v.descripcion.trim() : null,
       idCategoria: Number(v.idCategoria),
       unidadMedida: v.unidadMedida || null,
       precioCosto: Number(v.precioCosto),
@@ -276,7 +272,7 @@ export class ProductFormComponent implements OnChanges {
       stockActual: Number(v.stockActual),
       stockMinimo: Number(v.stockMinimo),
       stockMaximo: v.stockMaximo != null ? Number(v.stockMaximo) : null,
-      activo: v.activo,
+      activo: this.producto ? v.activo : true,
     });
   }
 

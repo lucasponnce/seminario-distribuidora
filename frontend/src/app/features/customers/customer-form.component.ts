@@ -132,6 +132,7 @@ import { Cliente, CondicionIva } from '../../core/models/cliente.model';
             </div>
           </div>
 
+          @if (cliente) {
           <div class="flex items-center gap-3">
             <label class="relative inline-flex cursor-pointer items-center">
               <input
@@ -145,6 +146,7 @@ import { Cliente, CondicionIva } from '../../core/models/cliente.model';
             </label>
             <span class="text-sm text-[#1b1b1b]">{{ form.get('activo')?.value ? 'Activo' : 'Inactivo' }}</span>
           </div>
+        }
 
           @if (errorMessage) {
             <p class="text-sm text-[#ba1a1a]">{{ errorMessage }}</p>
@@ -239,7 +241,7 @@ export class CustomerFormComponent implements OnChanges {
       direccion: value.direccion?.trim() || null,
       localidad: value.localidad?.trim() || null,
       provincia: value.provincia?.trim() || null,
-      activo: value.activo,
+      activo: this.cliente ? value.activo : true,
     });
   }
 

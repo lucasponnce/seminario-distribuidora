@@ -20,9 +20,9 @@ export class CreateProductDto {
   @IsString()
   codigoBarras?: string;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  descripcion!: string;
+  descripcion?: string;
 
   @IsOptional()
   @IsString()

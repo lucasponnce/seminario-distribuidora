@@ -144,7 +144,7 @@ model Producto {
   codigoInterno            String   @unique @map("codigo_interno") @db.VarChar(50)
   /// Para escaneo mediante cámara (RF-09)
   codigoBarras             String?  @unique @map("codigo_barras") @db.VarChar(50)
-  descripcion              String   @db.VarChar(150)
+  descripcion              String?  @db.VarChar(150)
   unidadMedida             String?  @map("unidad_medida") @db.VarChar(50)
   precioCosto              Decimal  @default(0) @map("precio_costo") @db.Decimal(10, 2)
   precioVenta              Decimal  @default(0) @map("precio_venta") @db.Decimal(10, 2)
@@ -177,6 +177,8 @@ model Lote {
   producto          Producto           @relation(fields: [idProducto], references: [idProducto])
   detallesVentaLote DetalleVentaLote[]
   movimientosStock  MovimientoStock[]
+
+  @@unique([idProducto, numeroLote], map: "Lote_id_producto_numero_lote_key")
 }
 
 model Compra {
@@ -219,7 +221,6 @@ model Venta {
   fechaHora           DateTime        @default(now()) @map("fecha_hora")
   tipoComprobante     TipoComprobante @map("tipo_comprobante")
   subtotal            Decimal         @default(0) @db.Decimal(12, 2)
-  descuentoPorcentaje Decimal         @default(0) @map("descuento_porcentaje") @db.Decimal(5, 2)
   total               Decimal         @default(0) @db.Decimal(12, 2)
   estado              EstadoVenta     @default(PENDIENTE)
   fechaAlta           DateTime        @default(now()) @map("fecha_alta")
@@ -238,7 +239,6 @@ model DetalleVenta {
   cantidad                Int
   /// Precio al momento de la venta, nunca se modifica
   precioUnitarioHistorico Decimal @map("precio_unitario_historico") @db.Decimal(10, 2)
-  descuentoPorcentaje     Decimal @default(0) @map("descuento_porcentaje") @db.Decimal(5, 2)
   subtotalLinea           Decimal @map("subtotal_linea") @db.Decimal(12, 2)
 
   // Relaciones
@@ -300,12 +300,14 @@ model MovimientoStock {
   tipoOperacion TipoMovimientoStock @map("tipo_operacion")
   /// Positivo si ingresa stock, negativo si sale
   cantidad      Int
-  stockAnterior Int                 @map("stock_anterior")
-  stockNuevo    Int                 @map("stock_nuevo")
+  /// Calculado automáticamente por el sistema (stock previo al movimiento), no se ingresa manualmente
+  stockAnterior Int @map("stock_anterior")
+  /// Calculado automáticamente por el sistema (stock posterior al movimiento), no se ingresa manualmente
+  stockNuevo    Int @map("stock_nuevo")
   /// Obligatorio si tipo_operacion = AJUSTE (RN-05)
-  motivo        String?             @db.VarChar(300)
-  /// ID de la venta, compra o devolución que originó el movimiento
-  referenciaId  Int?                @map("referencia_id")
+  motivo        String? @db.VarChar(300)
+  /// Id de la Venta, Compra o Devolución que originó el movimiento; NULL en AJUSTES manuales
+  referenciaId  Int?    @map("referencia_id")
 
   // Relaciones
   producto Producto @relation(fields: [idProducto], references: [idProducto])

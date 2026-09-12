@@ -108,6 +108,7 @@ import { Proveedor, CondicionIvaProveedor } from '../../core/models/proveedor.mo
             </div>
           </div>
 
+          @if (proveedor) {
           <div class="flex items-center gap-3">
             <label class="relative inline-flex cursor-pointer items-center">
               <input
@@ -121,6 +122,7 @@ import { Proveedor, CondicionIvaProveedor } from '../../core/models/proveedor.mo
             </label>
             <span class="text-sm text-[#1b1b1b]">{{ form.get('activo')?.value ? 'Activo' : 'Inactivo' }}</span>
           </div>
+        }
 
           @if (errorMessage) {
             <p class="text-sm text-[#ba1a1a]">{{ errorMessage }}</p>
@@ -207,7 +209,7 @@ export class ProviderFormComponent implements OnChanges {
       email: value.email?.trim() || null,
       telefono: value.telefono?.trim() || null,
       direccion: value.direccion?.trim() || null,
-      activo: value.activo,
+      activo: this.proveedor ? value.activo : true,
     });
   }
 

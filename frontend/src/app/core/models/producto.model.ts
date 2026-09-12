@@ -3,7 +3,7 @@ export interface Producto {
   idCategoria: number;
   codigoInterno: string;
   codigoBarras: string | null;
-  descripcion: string;
+  descripcion: string | null;
   unidadMedida: string | null;
   precioCosto: number;
   precioVenta: number;

@@ -54,6 +54,7 @@ import { Categoria } from '../../core/models/categoria.model';
             </p>
           </div>
 
+          @if (categoria) {
           <div class="flex items-center gap-3">
             <label class="relative inline-flex cursor-pointer items-center">
               <input
@@ -67,6 +68,7 @@ import { Categoria } from '../../core/models/categoria.model';
             </label>
             <span class="text-sm text-[#1b1b1b]">{{ form.get('activo')?.value ? 'Activo' : 'Inactivo' }}</span>
           </div>
+        }
 
           @if (errorMessage) {
             <p class="text-sm text-[#ba1a1a]">{{ errorMessage }}</p>
@@ -126,7 +128,7 @@ export class CategoryFormComponent implements OnChanges {
     this.save.emit({
       nombre: value.nombre.trim().toUpperCase(),
       descripcion: value.descripcion?.trim() || null,
-      activo: value.activo,
+      activo: this.categoria ? value.activo : true,
     });
   }
 
