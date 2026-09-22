@@ -12,19 +12,9 @@ import { Component } from '@angular/core';
         </div>
       </div>
 
-      <div class="grid gap-5 md:grid-cols-3">
-        <div class="rounded-xl border border-[#e2e2e2] bg-[#ffffff] p-5 shadow-sm">
-          <p class="text-xs font-semibold uppercase tracking-[0.05em] text-[#4c4546]">Ingresos</p>
-          <p class="mt-4 text-[28px] font-bold text-[#1b1b1b]">$ 182.400</p>
-        </div>
-        <div class="rounded-xl border border-[#e2e2e2] bg-[#ffffff] p-5 shadow-sm">
-          <p class="text-xs font-semibold uppercase tracking-[0.05em] text-[#4c4546]">Margen</p>
-          <p class="mt-4 text-[28px] font-bold text-[#1b1b1b]">24.8%</p>
-        </div>
-        <div class="rounded-xl border border-[#e2e2e2] bg-[#ffffff] p-5 shadow-sm">
-          <p class="text-xs font-semibold uppercase tracking-[0.05em] text-[#4c4546]">Pérdidas</p>
-          <p class="mt-4 text-[28px] font-bold text-[#ba1a1a]">$ 3.120</p>
-        </div>
+      <div class="rounded-xl border border-[#e2e2e2] bg-white p-10 text-center shadow-sm">
+        <p class="text-base font-semibold text-[#1b1b1b]">Módulo en construcción</p>
+        <p class="mt-1 text-sm text-[#4c4546]">Se cargará cuando estén disponibles los datos del backend.</p>
       </div>
     </section>
   `,

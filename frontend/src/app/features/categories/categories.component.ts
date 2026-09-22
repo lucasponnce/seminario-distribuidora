@@ -1,9 +1,9 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgClass } from '@angular/common';
 
 import { Categoria } from '../../core/models/categoria.model';
-import { CategoriesService } from './categories.service';
+import { CategoriesApiService } from '../../core/services/categories/categories.api.service';
 import { CategoryFormComponent } from './category-form.component';
 
 @Component({
@@ -51,7 +51,7 @@ import { CategoryFormComponent } from './category-form.component';
               </tr>
             </thead>
             <tbody class="text-sm text-[#1b1b1b]">
-              @for (cat of filteredCategories; track cat.idCategoria) {
+              @for (cat of filteredCategories(); track cat.idCategoria) {
                 <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
                   <td class="px-4 py-4 font-semibold">{{ cat.nombre }}</td>
                   <td class="px-4 py-4 text-[#4c4546]">{{ cat.descripcion || '—' }}</td>
@@ -108,9 +108,10 @@ import { CategoryFormComponent } from './category-form.component';
         </div>
       </div>
 
-      @if (showForm) {
+      @if (showForm()) {
         <app-category-form
           [categoria]="editingCategoria"
+          [serverError]="formError()"
           (save)="onSave($event)"
           (cancel)="closeForm()"
         ></app-category-form>
@@ -119,70 +120,92 @@ import { CategoryFormComponent } from './category-form.component';
   `,
 })
 export class CategoriesComponent implements OnInit {
-  private readonly categoriesService = inject(CategoriesService);
+  private readonly categoriesApi = inject(CategoriesApiService);
 
-  allCategories: Categoria[] = [];
-  filteredCategories: Categoria[] = [];
+  readonly allCategories = signal<Categoria[]>([]);
+  readonly filteredCategories = signal<Categoria[]>([]);
   searchTerm = '';
-  showForm = false;
+  showForm = signal(false);
   editingCategoria: Categoria | null = null;
+  formError = signal<string | null>(null);
 
   ngOnInit(): void {
-    this.categoriesService.getAll().subscribe((cats) => {
-      this.allCategories = cats;
+    this.loadCategories();
+  }
+
+  loadCategories(): void {
+    this.categoriesApi.getAll().subscribe((cats) => {
+      this.allCategories.set(cats);
       this.filterCategories();
     });
   }
 
   filterCategories(): void {
     const term = this.searchTerm.toLowerCase();
-    this.filteredCategories = this.allCategories.filter(
+    this.filteredCategories.set(this.allCategories().filter(
       (cat) =>
         cat.nombre.toLowerCase().includes(term) ||
         (cat.descripcion?.toLowerCase().includes(term) ?? false)
-    );
+    ));
   }
 
   openCreate(): void {
     this.editingCategoria = null;
-    this.showForm = true;
+    this.formError.set(null);
+    this.showForm.set(true);
   }
 
   openEdit(cat: Categoria): void {
     this.editingCategoria = cat;
-    this.showForm = true;
+    this.formError.set(null);
+    this.showForm.set(true);
   }
 
   closeForm(): void {
-    this.showForm = false;
+    this.showForm.set(false);
     this.editingCategoria = null;
   }
 
   onSave(data: Omit<Categoria, 'idCategoria'>): void {
     try {
+      const descripcion = data.descripcion?.trim() || '';
       if (this.editingCategoria) {
-        this.categoriesService.update(this.editingCategoria.idCategoria, data).subscribe({
-          next: () => this.closeForm(),
-          error: (err) => console.error(err),
+        this.categoriesApi.update(this.editingCategoria.idCategoria, { ...data, descripcion }).subscribe({
+          next: () => {
+            this.closeForm();
+            this.loadCategories();
+          },
+          error: (err) => this.handleError(err),
         });
       } else {
-        this.categoriesService.create(data).subscribe({
-          next: () => this.closeForm(),
-          error: (err) => console.error(err),
+        this.categoriesApi.create({ nombre: data.nombre, descripcion }).subscribe({
+          next: () => {
+            this.closeForm();
+            this.loadCategories();
+          },
+          error: (err) => this.handleError(err),
         });
       }
     } catch (err: any) {
       console.error(err.message);
+      this.formError.set('No se pudo guardar la categoría.');
     }
   }
 
+  private handleError(err: unknown): void {
+    const message = (err as { error?: { message?: string } })?.error?.message;
+    this.formError.set(message ?? 'No se pudo guardar la categoría.');
+  }
+
   toggleActivo(cat: Categoria): void {
-    this.categoriesService.toggleActivo(cat.idCategoria).subscribe();
+    this.categoriesApi
+      .update(cat.idCategoria, { activo: !cat.activo })
+      .subscribe(() => this.loadCategories());
   }
 
   onDelete(cat: Categoria): void {
     if (confirm(`¿Está seguro de eliminar la categoría "${cat.nombre}"?`)) {
-      this.categoriesService.delete(cat.idCategoria).subscribe();
+      this.categoriesApi.delete(cat.idCategoria).subscribe(() => this.loadCategories());
     }
   }
 }

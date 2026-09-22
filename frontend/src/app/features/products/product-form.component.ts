@@ -1,9 +1,9 @@
-import { Component, EventEmitter, Input, Output, OnChanges, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, OnChanges, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { Producto } from '../../core/models/producto.model';
 import { Categoria } from '../../core/models/categoria.model';
-import { CategoriesService } from '../categories/categories.service';
+import { CategoriesApiService } from '../../core/services/categories/categories.api.service';
 
 @Component({
   selector: 'app-product-form',
@@ -67,7 +67,7 @@ import { CategoriesService } from '../categories/categories.service';
                 [style.border-color]="(form.get('idCategoria')?.touched && form.get('idCategoria')?.invalid) ? '#ba1a1a' : ''"
               >
                 <option value="">Seleccionar...</option>
-                @for (cat of categorias; track cat.idCategoria) {
+                @for (cat of categorias(); track cat.idCategoria) {
                   <option [value]="cat.idCategoria">{{ cat.nombre }}</option>
                 }
               </select>
@@ -179,8 +179,8 @@ import { CategoriesService } from '../categories/categories.service';
             </div>
           }
 
-          @if (errorMessage) {
-            <p class="text-sm text-[#ba1a1a]">{{ errorMessage }}</p>
+          @if (serverError || errorMessage) {
+            <p class="text-sm text-[#ba1a1a]">{{ serverError || errorMessage }}</p>
           }
 
           <div class="flex justify-end gap-3 border-t border-[#e2e2e2] pt-4">
@@ -206,15 +206,16 @@ import { CategoriesService } from '../categories/categories.service';
 })
 export class ProductFormComponent implements OnChanges {
   @Input() producto: Producto | null = null;
+  @Input() serverError: string | null = null;
   @Output() save = new EventEmitter<Omit<Producto, 'idProducto'>>();
   @Output() cancel = new EventEmitter<void>();
 
   private readonly fb = inject(FormBuilder);
-  private readonly categoriesService = inject(CategoriesService);
+  private readonly categoriesApi = inject(CategoriesApiService);
 
   form: FormGroup;
   errorMessage = '';
-  categorias: Categoria[] = [];
+  categorias = signal<Categoria[]>([]);
 
   constructor() {
     this.form = this.fb.group({
@@ -232,8 +233,8 @@ export class ProductFormComponent implements OnChanges {
       activo: [true],
     });
 
-    this.categoriesService.getAll().subscribe((cats) => {
-      this.categorias = cats.filter((c) => c.activo);
+    this.categoriesApi.getAll().subscribe((cats) => {
+      this.categorias.set(cats.filter((c) => c.activo));
     });
   }
 

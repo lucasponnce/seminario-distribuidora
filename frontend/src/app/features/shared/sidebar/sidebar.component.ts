@@ -66,6 +66,12 @@ export class SidebarComponent {
     { label: 'Proveedores', path: '/proveedores', icon: 'conveyor_belt' },
     { label: 'Clientes', path: '/clientes', icon: 'group' },
     {
+      label: 'Usuarios',
+      path: '/usuarios',
+      icon: 'manage_accounts',
+      roles: ['administrador'],
+    },
+    {
       label: 'Devoluciones',
       path: '/devoluciones',
       icon: 'assignment_return',

@@ -124,8 +124,8 @@ import { Proveedor, CondicionIvaProveedor } from '../../core/models/proveedor.mo
           </div>
         }
 
-          @if (errorMessage) {
-            <p class="text-sm text-[#ba1a1a]">{{ errorMessage }}</p>
+          @if (serverError || errorMessage) {
+            <p class="text-sm text-[#ba1a1a]">{{ serverError || errorMessage }}</p>
           }
 
           <div class="flex justify-end gap-3 pt-2">
@@ -151,6 +151,7 @@ import { Proveedor, CondicionIvaProveedor } from '../../core/models/proveedor.mo
 })
 export class ProviderFormComponent implements OnChanges {
   @Input() proveedor: Proveedor | null = null;
+  @Input() serverError: string | null = null;
   @Output() save = new EventEmitter<Omit<Proveedor, 'idProveedor'>>();
   @Output() cancel = new EventEmitter<void>();
 

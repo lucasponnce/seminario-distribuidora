@@ -15,4 +15,5 @@ export interface Cliente {
   provincia: string | null;
   condicionIva: CondicionIva;
   activo: boolean;
+  fechaAlta?: string;
 }

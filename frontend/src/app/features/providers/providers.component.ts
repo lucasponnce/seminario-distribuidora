@@ -1,9 +1,9 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgClass } from '@angular/common';
 
 import { Proveedor, CondicionIvaProveedor } from '../../core/models/proveedor.model';
-import { ProvidersService } from './providers.service';
+import { ProvidersApiService } from '../../core/services/providers/providers.api.service';
 import { ProviderFormComponent } from './provider-form.component';
 
 @Component({
@@ -55,7 +55,7 @@ import { ProviderFormComponent } from './provider-form.component';
               </tr>
             </thead>
             <tbody class="text-sm text-[#1b1b1b]">
-              @for (proveedor of filteredProviders; track proveedor.idProveedor) {
+              @for (proveedor of filteredProviders(); track proveedor.idProveedor) {
                 <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
                   <td class="px-4 py-4 font-semibold">{{ proveedor.razonSocial }}</td>
                   <td class="px-4 py-4 text-[#4c4546]">{{ proveedor.cuit }}</td>
@@ -120,9 +120,10 @@ import { ProviderFormComponent } from './provider-form.component';
         </div>
       </div>
 
-      @if (showForm) {
+      @if (showForm()) {
         <app-provider-form
           [proveedor]="editingProveedor"
+          [serverError]="formError()"
           (save)="onSave($event)"
           (cancel)="closeForm()"
         ></app-provider-form>
@@ -131,17 +132,22 @@ import { ProviderFormComponent } from './provider-form.component';
   `,
 })
 export class ProvidersComponent implements OnInit {
-  private readonly providersService = inject(ProvidersService);
+  private readonly providersApi = inject(ProvidersApiService);
 
-  allProviders: Proveedor[] = [];
-  filteredProviders: Proveedor[] = [];
+  readonly allProviders = signal<Proveedor[]>([]);
+  readonly filteredProviders = signal<Proveedor[]>([]);
   searchTerm = '';
-  showForm = false;
+  showForm = signal(false);
   editingProveedor: Proveedor | null = null;
+  formError = signal<string | null>(null);
 
   ngOnInit(): void {
-    this.providersService.getAll().subscribe((proveedores) => {
-      this.allProviders = proveedores;
+    this.loadProviders();
+  }
+
+  loadProviders(): void {
+    this.providersApi.getAll().subscribe((proveedores) => {
+      this.allProviders.set(proveedores);
       this.filterProviders();
     });
   }
@@ -157,54 +163,71 @@ export class ProvidersComponent implements OnInit {
 
   filterProviders(): void {
     const term = this.searchTerm.toLowerCase();
-    this.filteredProviders = this.allProviders.filter(
+    this.filteredProviders.set(this.allProviders().filter(
       (p) =>
         p.razonSocial.toLowerCase().includes(term) ||
         p.cuit.toLowerCase().includes(term) ||
         (p.email?.toLowerCase().includes(term) ?? false)
-    );
+    ));
   }
 
   openCreate(): void {
     this.editingProveedor = null;
-    this.showForm = true;
+    this.formError.set(null);
+    this.showForm.set(true);
   }
 
   openEdit(proveedor: Proveedor): void {
     this.editingProveedor = proveedor;
-    this.showForm = true;
+    this.formError.set(null);
+    this.showForm.set(true);
   }
 
   closeForm(): void {
-    this.showForm = false;
+    this.showForm.set(false);
     this.editingProveedor = null;
   }
 
   onSave(data: Omit<Proveedor, 'idProveedor'>): void {
     try {
       if (this.editingProveedor) {
-        this.providersService.update(this.editingProveedor.idProveedor, data).subscribe({
-          next: () => this.closeForm(),
-          error: (err) => console.error(err),
+        this.providersApi.update(this.editingProveedor.idProveedor, data).subscribe({
+          next: () => {
+            this.closeForm();
+            this.loadProviders();
+          },
+          error: (err) => this.handleError(err),
         });
       } else {
-        this.providersService.create(data).subscribe({
-          next: () => this.closeForm(),
-          error: (err) => console.error(err),
+        const { activo: _activo, ...payload } = data;
+        this.providersApi.create(payload).subscribe({
+          next: () => {
+            this.closeForm();
+            this.loadProviders();
+          },
+          error: (err) => this.handleError(err),
         });
       }
     } catch (err: any) {
       console.error(err.message);
+      this.formError.set('No se pudo guardar el proveedor.');
     }
   }
 
+  private handleError(err: unknown): void {
+    const message = (err as { error?: { message?: string } })?.error?.message;
+    this.formError.set(message ?? 'No se pudo guardar el proveedor.');
+  }
+
   toggleActivo(proveedor: Proveedor): void {
-    this.providersService.toggleActivo(proveedor.idProveedor).subscribe();
+    this.providersApi
+      .update(proveedor.idProveedor, { activo: !proveedor.activo })
+      .subscribe(() => this.loadProviders());
   }
 
   onDelete(proveedor: Proveedor): void {
     if (confirm(`¿Está seguro de eliminar al proveedor "${proveedor.razonSocial}"?`)) {
-      this.providersService.delete(proveedor.idProveedor).subscribe();
+      this.providersApi.delete(proveedor.idProveedor).subscribe(() => this.loadProviders());
     }
   }
 }

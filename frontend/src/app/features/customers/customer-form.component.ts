@@ -148,8 +148,8 @@ import { Cliente, CondicionIva } from '../../core/models/cliente.model';
           </div>
         }
 
-          @if (errorMessage) {
-            <p class="text-sm text-[#ba1a1a]">{{ errorMessage }}</p>
+          @if (serverError || errorMessage) {
+            <p class="text-sm text-[#ba1a1a]">{{ serverError || errorMessage }}</p>
           }
 
           <div class="flex justify-end gap-3 pt-2">
@@ -175,6 +175,7 @@ import { Cliente, CondicionIva } from '../../core/models/cliente.model';
 })
 export class CustomerFormComponent implements OnChanges {
   @Input() cliente: Cliente | null = null;
+  @Input() serverError: string | null = null;
   @Output() save = new EventEmitter<Omit<Cliente, 'idCliente'>>();
   @Output() cancel = new EventEmitter<void>();
 

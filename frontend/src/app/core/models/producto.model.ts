@@ -1,3 +1,5 @@
+import { Categoria } from './categoria.model';
+
 export interface Producto {
   idProducto: number;
   idCategoria: number;
@@ -12,4 +14,6 @@ export interface Producto {
   stockMinimo: number;
   stockMaximo: number | null;
   activo: boolean;
+  fechaUltimaActualizacion?: string;
+  categoria?: Categoria;
 }

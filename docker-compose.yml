@@ -20,7 +20,7 @@ services:
     restart: always
     depends_on:
       - postgres
-    command: sh -c "npx prisma migrate deploy && npm run start:dev"
+    command: sh -c "./node_modules/.bin/prisma migrate deploy && ./node_modules/.bin/prisma generate && node prisma/load-seed.js && npm run start:dev"
     environment:
       NODE_ENV: ${NODE_ENV}
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}

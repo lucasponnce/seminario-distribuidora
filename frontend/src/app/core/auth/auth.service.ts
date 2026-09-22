@@ -1,34 +1,33 @@
-import { Injectable, signal } from '@angular/core';
-import { Observable, delay, of, tap } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
+import { map, Observable, tap } from 'rxjs';
 
+import { AuthApiService } from '../services/auth/auth.api.service';
+import { decodeJwtPayload, mapBackendRole } from '../services/auth/jwt.util';
 import { AuthResponse, LoginRequest, User } from './auth.model';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
+  private readonly authApi = inject(AuthApiService);
+
   private readonly storageTokenKey = 'bf_access_token';
   private readonly storageUserKey = 'bf_user';
 
   readonly user = signal<User | null>(this.getStoredUser());
 
   login(credentials: LoginRequest): Observable<AuthResponse> {
-    // TODO backend: sustituir por POST /auth/login cuando exista el endpoint.
-    const demoUser: User = {
-      id: '1',
-      email: credentials.username,
-      name: credentials.username.includes('@') ? credentials.username.split('@')[0] : 'Usuario',
-      role: 'administrador',
-    };
-
-    const response: AuthResponse = {
-      accessToken: 'demo-token',
-      refreshToken: 'demo-refresh-token',
-      user: demoUser,
-    };
-
-    return of(response).pipe(
-      delay(300),
+    return this.authApi.login(credentials).pipe(
+      map(({ access_token }) => {
+        const payload = decodeJwtPayload(access_token);
+        const user: User = {
+          id: String(payload.sub),
+          email: payload.username,
+          name: payload.username,
+          role: mapBackendRole(payload.rol),
+        };
+        return { accessToken: access_token, user };
+      }),
       tap((authResponse) => {
         localStorage.setItem(this.storageTokenKey, authResponse.accessToken);
         localStorage.setItem(this.storageUserKey, JSON.stringify(authResponse.user));

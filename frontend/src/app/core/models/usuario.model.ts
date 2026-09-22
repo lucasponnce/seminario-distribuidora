@@ -1,0 +1,30 @@
+export const ROLES_USUARIO = [
+  'ADMINISTRADOR',
+  'VENDEDOR',
+  'ENCARGADO_STOCK',
+  'ENCARGADO_DEVOLUCION',
+] as const;
+
+export type RolUsuario = (typeof ROLES_USUARIO)[number];
+
+export interface Usuario {
+  idUsuario: number;
+  nombre: string;
+  apellido: string;
+  email: string;
+  username: string;
+  rol: RolUsuario;
+  activo: boolean;
+  fechaAlta: string;
+}
+
+export interface CreateUsuarioPayload {
+  nombre: string;
+  apellido: string;
+  email: string;
+  username: string;
+  password: string;
+  rol: RolUsuario;
+}
+
+export type UpdateUsuarioPayload = Partial<CreateUsuarioPayload> & { activo?: boolean };

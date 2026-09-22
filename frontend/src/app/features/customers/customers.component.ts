@@ -1,9 +1,9 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgClass } from '@angular/common';
 
 import { Cliente, CondicionIva } from '../../core/models/cliente.model';
-import { CustomersService } from './customers.service';
+import { ClientsApiService } from '../../core/services/clients/clients.api.service';
 import { CustomerFormComponent } from './customer-form.component';
 
 @Component({
@@ -55,7 +55,7 @@ import { CustomerFormComponent } from './customer-form.component';
               </tr>
             </thead>
             <tbody class="text-sm text-[#1b1b1b]">
-              @for (cliente of filteredClients; track cliente.idCliente) {
+              @for (cliente of filteredClients(); track cliente.idCliente) {
                 <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
                   <td class="px-4 py-4 font-semibold">{{ cliente.razonSocial }}</td>
                   <td class="px-4 py-4 text-[#4c4546]">{{ cliente.cuit }}</td>
@@ -120,9 +120,10 @@ import { CustomerFormComponent } from './customer-form.component';
         </div>
       </div>
 
-      @if (showForm) {
+      @if (showForm()) {
         <app-customer-form
           [cliente]="editingCliente"
+          [serverError]="formError()"
           (save)="onSave($event)"
           (cancel)="closeForm()"
         ></app-customer-form>
@@ -131,17 +132,22 @@ import { CustomerFormComponent } from './customer-form.component';
   `,
 })
 export class CustomersComponent implements OnInit {
-  private readonly customersService = inject(CustomersService);
+  private readonly clientsApi = inject(ClientsApiService);
 
-  allClients: Cliente[] = [];
-  filteredClients: Cliente[] = [];
+  readonly allClients = signal<Cliente[]>([]);
+  readonly filteredClients = signal<Cliente[]>([]);
   searchTerm = '';
-  showForm = false;
+  showForm = signal(false);
   editingCliente: Cliente | null = null;
+  formError = signal<string | null>(null);
 
   ngOnInit(): void {
-    this.customersService.getAll().subscribe((clientes) => {
-      this.allClients = clientes;
+    this.loadClients();
+  }
+
+  loadClients(): void {
+    this.clientsApi.getAll().subscribe((clientes) => {
+      this.allClients.set(clientes);
       this.filterClients();
     });
   }
@@ -158,54 +164,71 @@ export class CustomersComponent implements OnInit {
 
   filterClients(): void {
     const term = this.searchTerm.toLowerCase();
-    this.filteredClients = this.allClients.filter(
+    this.filteredClients.set(this.allClients().filter(
       (c) =>
         c.razonSocial.toLowerCase().includes(term) ||
         c.cuit.toLowerCase().includes(term) ||
         (c.email?.toLowerCase().includes(term) ?? false)
-    );
+    ));
   }
 
   openCreate(): void {
     this.editingCliente = null;
-    this.showForm = true;
+    this.formError.set(null);
+    this.showForm.set(true);
   }
 
   openEdit(cliente: Cliente): void {
     this.editingCliente = cliente;
-    this.showForm = true;
+    this.formError.set(null);
+    this.showForm.set(true);
   }
 
   closeForm(): void {
-    this.showForm = false;
+    this.showForm.set(false);
     this.editingCliente = null;
   }
 
   onSave(data: Omit<Cliente, 'idCliente'>): void {
     try {
       if (this.editingCliente) {
-        this.customersService.update(this.editingCliente.idCliente, data).subscribe({
-          next: () => this.closeForm(),
-          error: (err) => console.error(err),
+        this.clientsApi.update(this.editingCliente.idCliente, data).subscribe({
+          next: () => {
+            this.closeForm();
+            this.loadClients();
+          },
+          error: (err) => this.handleError(err),
         });
       } else {
-        this.customersService.create(data).subscribe({
-          next: () => this.closeForm(),
-          error: (err) => console.error(err),
+        const { activo: _activo, ...payload } = data;
+        this.clientsApi.create(payload).subscribe({
+          next: () => {
+            this.closeForm();
+            this.loadClients();
+          },
+          error: (err) => this.handleError(err),
         });
       }
     } catch (err: any) {
       console.error(err.message);
+      this.formError.set('No se pudo guardar el cliente.');
     }
   }
 
+  private handleError(err: unknown): void {
+    const message = (err as { error?: { message?: string } })?.error?.message;
+    this.formError.set(message ?? 'No se pudo guardar el cliente.');
+  }
+
   toggleActivo(cliente: Cliente): void {
-    this.customersService.toggleActivo(cliente.idCliente).subscribe();
+    this.clientsApi
+      .update(cliente.idCliente, { activo: !cliente.activo })
+      .subscribe(() => this.loadClients());
   }
 
   onDelete(cliente: Cliente): void {
     if (confirm(`¿Está seguro de eliminar al cliente "${cliente.razonSocial}"?`)) {
-      this.customersService.delete(cliente.idCliente).subscribe();
+      this.clientsApi.delete(cliente.idCliente).subscribe(() => this.loadClients());
     }
   }
 }

@@ -12,4 +12,5 @@ export interface Proveedor {
   direccion: string | null;
   condicionIva: CondicionIvaProveedor;
   activo: boolean;
+  fechaAlta?: string;
 }

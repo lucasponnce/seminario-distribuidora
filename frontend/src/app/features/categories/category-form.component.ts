@@ -40,7 +40,7 @@ import { Categoria } from '../../core/models/categoria.model';
 
           <div>
             <label for="descripcion" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4c4546]">
-              Descripción
+              Descripción *
             </label>
             <textarea
               id="descripcion"
@@ -48,7 +48,18 @@ import { Categoria } from '../../core/models/categoria.model';
               maxlength="200"
               rows="3"
               class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+              [style.border-color]="(form.get('descripcion')?.touched && form.get('descripcion')?.invalid) ? '#ba1a1a' : ''"
             ></textarea>
+            @if (form.get('descripcion')?.touched && form.get('descripcion')?.hasError('required')) {
+              <p class="mt-1 text-xs text-[#ba1a1a]">
+                La descripción es requerida.
+              </p>
+            }
+            @if (form.get('descripcion')?.touched && form.get('descripcion')?.hasError('maxlength')) {
+              <p class="mt-1 text-xs text-[#ba1a1a]">
+                Máximo 200 caracteres.
+              </p>
+            }
             <p class="mt-1 text-xs text-[#4c4546]">
               {{ form.get('descripcion')?.value?.length || 0 }} / 200
             </p>
@@ -70,8 +81,8 @@ import { Categoria } from '../../core/models/categoria.model';
           </div>
         }
 
-          @if (errorMessage) {
-            <p class="text-sm text-[#ba1a1a]">{{ errorMessage }}</p>
+          @if (serverError || errorMessage) {
+            <p class="text-sm text-[#ba1a1a]">{{ serverError || errorMessage }}</p>
           }
 
           <div class="flex justify-end gap-3 pt-2">
@@ -97,6 +108,7 @@ import { Categoria } from '../../core/models/categoria.model';
 })
 export class CategoryFormComponent implements OnChanges {
   @Input() categoria: Categoria | null = null;
+  @Input() serverError: string | null = null;
   @Output() save = new EventEmitter<Omit<Categoria, 'idCategoria'>>();
   @Output() cancel = new EventEmitter<void>();
 
@@ -106,7 +118,7 @@ export class CategoryFormComponent implements OnChanges {
   constructor(private readonly fb: FormBuilder) {
     this.form = this.fb.group({
       nombre: ['', [Validators.required, Validators.maxLength(100)]],
-      descripcion: ['', [Validators.maxLength(200)]],
+      descripcion: ['', [Validators.required, Validators.maxLength(200)]],
       activo: [true],
     });
   }
@@ -127,7 +139,7 @@ export class CategoryFormComponent implements OnChanges {
     const value = this.form.getRawValue();
     this.save.emit({
       nombre: value.nombre.trim().toUpperCase(),
-      descripcion: value.descripcion?.trim() || null,
+      descripcion: value.descripcion.trim(),
       activo: this.categoria ? value.activo : true,
     });
   }

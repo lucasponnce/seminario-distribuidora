@@ -1,11 +1,11 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgClass } from '@angular/common';
 
 import { Producto } from '../../core/models/producto.model';
 import { Categoria } from '../../core/models/categoria.model';
-import { ProductsService } from './products.service';
-import { CategoriesService } from '../categories/categories.service';
+import { ProductsApiService } from '../../core/services/products/products.api.service';
+import { CategoriesApiService } from '../../core/services/categories/categories.api.service';
 import { ProductFormComponent } from './product-form.component';
 
 @Component({
@@ -56,7 +56,7 @@ import { ProductFormComponent } from './product-form.component';
               </tr>
             </thead>
             <tbody class="text-[#1b1b1b]">
-              @for (prod of filteredProducts; track prod.idProducto) {
+              @for (prod of filteredProducts(); track prod.idProducto) {
                 <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
                   <td class="whitespace-nowrap px-3 py-4 font-mono text-xs font-semibold">{{ prod.codigoInterno }}</td>
                   <td class="px-3 py-4">{{ prod.descripcion }}</td>
@@ -127,9 +127,10 @@ import { ProductFormComponent } from './product-form.component';
         </div>
       </div>
 
-      @if (showForm) {
+      @if (showForm()) {
         <app-product-form
           [producto]="editingProducto"
+          [serverError]="formError()"
           (save)="onSave($event)"
           (cancel)="closeForm()"
         ></app-product-form>
@@ -138,38 +139,43 @@ import { ProductFormComponent } from './product-form.component';
   `,
 })
 export class ProductsComponent implements OnInit {
-  private readonly productsService = inject(ProductsService);
-  private readonly categoriesService = inject(CategoriesService);
+  private readonly productsApi = inject(ProductsApiService);
+  private readonly categoriesApi = inject(CategoriesApiService);
 
-  allProducts: Producto[] = [];
-  filteredProducts: Producto[] = [];
-  categorias: Categoria[] = [];
+  readonly allProducts = signal<Producto[]>([]);
+  readonly filteredProducts = signal<Producto[]>([]);
+  readonly categorias = signal<Categoria[]>([]);
   searchTerm = '';
-  showForm = false;
+  showForm = signal(false);
   editingProducto: Producto | null = null;
+  formError = signal<string | null>(null);
 
   ngOnInit(): void {
-    this.categoriesService.getAll().subscribe((cats) => {
-      this.categorias = cats;
+    this.loadProducts();
+  }
+
+  loadProducts(): void {
+    this.categoriesApi.getAll().subscribe((cats) => {
+      this.categorias.set(cats);
     });
-    this.productsService.getAll().subscribe((prods) => {
-      this.allProducts = prods;
+    this.productsApi.getAll().subscribe((prods) => {
+      this.allProducts.set(prods);
       this.filterProducts();
     });
   }
 
   filterProducts(): void {
     const term = this.searchTerm.toLowerCase();
-    this.filteredProducts = this.allProducts.filter(
+    this.filteredProducts.set(this.allProducts().filter(
       (p) =>
         p.codigoInterno.toLowerCase().includes(term) ||
         p.descripcion?.toLowerCase().includes(term) ||
         this.getCategoryName(p.idCategoria).toLowerCase().includes(term)
-    );
+    ));
   }
 
   getCategoryName(idCategoria: number): string {
-    return this.categorias.find((c) => c.idCategoria === idCategoria)?.nombre ?? 'Sin categoría';
+    return this.categorias().find((c) => c.idCategoria === idCategoria)?.nombre ?? 'Sin categoría';
   }
 
   formatCurrency(value: number): string {
@@ -178,44 +184,62 @@ export class ProductsComponent implements OnInit {
 
   openCreate(): void {
     this.editingProducto = null;
-    this.showForm = true;
+    this.formError.set(null);
+    this.showForm.set(true);
   }
 
   openEdit(prod: Producto): void {
     this.editingProducto = prod;
-    this.showForm = true;
+    this.formError.set(null);
+    this.showForm.set(true);
   }
 
   closeForm(): void {
-    this.showForm = false;
+    this.showForm.set(false);
     this.editingProducto = null;
   }
 
   onSave(data: Omit<Producto, 'idProducto'>): void {
     try {
+      const { stockActual: _stockActual, ...rest } = data;
       if (this.editingProducto) {
-        this.productsService.update(this.editingProducto.idProducto, data).subscribe({
-          next: () => this.closeForm(),
-          error: (err) => console.error(err),
+        this.productsApi.update(this.editingProducto.idProducto, { ...rest, activo: data.activo }).subscribe({
+          next: () => {
+            this.closeForm();
+            this.loadProducts();
+          },
+          error: (err) => this.handleError(err),
         });
       } else {
-        this.productsService.create(data).subscribe({
-          next: () => this.closeForm(),
-          error: (err) => console.error(err),
+        const { activo: _activo, ...createPayload } = rest;
+        this.productsApi.create(createPayload).subscribe({
+          next: () => {
+            this.closeForm();
+            this.loadProducts();
+          },
+          error: (err) => this.handleError(err),
         });
       }
     } catch (err: any) {
       console.error(err.message);
+      this.formError.set('No se pudo guardar el producto.');
     }
   }
 
+  private handleError(err: unknown): void {
+    const message = (err as { error?: { message?: string } })?.error?.message;
+    this.formError.set(message ?? 'No se pudo guardar el producto.');
+  }
+
   toggleActivo(prod: Producto): void {
-    this.productsService.toggleActivo(prod.idProducto).subscribe();
+    this.productsApi
+      .update(prod.idProducto, { activo: !prod.activo })
+      .subscribe(() => this.loadProducts());
   }
 
   onDelete(prod: Producto): void {
     if (confirm(`¿Está seguro de eliminar el producto "${prod.descripcion ?? ''}"?`)) {
-      this.productsService.delete(prod.idProducto).subscribe();
+      this.productsApi.delete(prod.idProducto).subscribe(() => this.loadProducts());
     }
   }
 }
