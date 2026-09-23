@@ -171,6 +171,7 @@ model Lote {
   numeroLote       String   @map("numero_lote") @db.VarChar(50)
   cantidad         Int
   fechaVencimiento DateTime @map("fecha_vencimiento") @db.Date
+  activo           Boolean  @default(true)
   fechaAlta        DateTime @default(now()) @map("fecha_alta")
 
   // Relaciones
