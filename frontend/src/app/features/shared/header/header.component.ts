@@ -1,5 +1,4 @@
 import { Component } from '@angular/core';
-import { Router } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
 
@@ -26,9 +25,6 @@ import { AuthService } from '../../../core/auth/auth.service';
             class="h-10 w-10 rounded-full border border-outline-variant object-cover"
             src="assets/admin-avatar.png"
           />
-          <button type="button" (click)="logout()" class="ml-2 rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1.5 text-xs font-medium text-on-background transition hover:bg-surface-container-high">
-            Salir
-          </button>
         </div>
       </div>
     </header>
@@ -36,8 +32,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 })
 export class HeaderComponent {
   constructor(
-    private readonly authService: AuthService,
-    private readonly router: Router
+    private readonly authService: AuthService
   ) {}
 
   get userName(): string {
@@ -56,10 +51,5 @@ export class HeaderComponent {
       encargado_stock: 'Encargado de stock',
       encargado_devolucion: 'Encargado de devoluciones',
     }[role];
-  }
-
-  logout(): void {
-    this.authService.logout();
-    this.router.navigateByUrl('/login');
   }
 }
