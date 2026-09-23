@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsNotEmpty, IsString, IsOptional } from 'class-validator';
 
 export class CreateCategoryDto {
   @IsString()
@@ -6,6 +6,6 @@ export class CreateCategoryDto {
   nombre!: string;
 
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   descripcion!: string;
 }
