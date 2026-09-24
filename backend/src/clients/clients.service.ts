@@ -38,7 +38,6 @@ export class ClientsService {
   // Buscamos a todos los clientes
   async findAll() {
     return this.prisma.cliente.findMany({
-      where: { activo: true },
       orderBy: { idCliente: 'asc' },
     });
   }
@@ -97,7 +96,7 @@ export class ClientsService {
     }
   }
 
-  // Eliminamos un cliente (baja lógica)
+  // Eliminamos un cliente (borrado real con protección de integridad)
   async remove(id: number) {
     const cliente = await this.prisma.cliente.findUnique({
       where: { idCliente: id },
@@ -107,10 +106,18 @@ export class ClientsService {
       throw new NotFoundException(`Cliente con id ${id} no encontrado`);
     }
 
-    return this.prisma.cliente.update({
-      where: { idCliente: id },
-      data: { activo: false },
-    });
+    try {
+      return await this.prisma.cliente.delete({
+        where: { idCliente: id },
+      });
+    } catch (error) {
+      if (esErrorDeRestriccionDePrisma(error)) {
+        throw new ConflictException(
+          'No se puede eliminar: el cliente tiene ventas asociadas.',
+        );
+      }
+      throw error;
+    }
   }
 }
 
@@ -120,5 +127,14 @@ function esErrorDuplicadoDePrisma(error: unknown): boolean {
     error !== null &&
     'code' in error &&
     (error as { code?: string }).code === 'P2002'
+  );
+}
+
+function esErrorDeRestriccionDePrisma(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: string }).code === 'P2003'
   );
 }

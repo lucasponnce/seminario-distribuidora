@@ -29,7 +29,7 @@ import { ProductFormComponent } from './product-form.component';
       </div>
 
       <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-sm">
-        <div class="mb-5">
+        <div class="mb-5 flex flex-wrap items-center gap-3">
           <div class="relative w-full max-w-sm">
             <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#7e7576]">search</span>
             <input
@@ -40,6 +40,15 @@ import { ProductFormComponent } from './product-form.component';
               type="text"
             />
           </div>
+          <select
+            [(ngModel)]="estadoFilter"
+            (change)="filterProducts()"
+            class="rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-2.5 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+          >
+            <option value="todos">Todos</option>
+            <option value="activos">Activos</option>
+            <option value="inactivos">Inactivos</option>
+          </select>
         </div>
 
         <div class="overflow-x-auto">
@@ -57,7 +66,10 @@ import { ProductFormComponent } from './product-form.component';
             </thead>
             <tbody class="text-[#1b1b1b]">
               @for (prod of filteredProducts(); track prod.idProducto) {
-                <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
+                <tr
+                  class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]"
+                  [ngClass]="!prod.activo ? 'bg-[#f6f5f5] text-[#8b8586]' : ''"
+                >
                   <td class="whitespace-nowrap px-3 py-4 font-mono text-xs font-semibold">{{ prod.codigoInterno }}</td>
                   <td class="px-3 py-4">{{ prod.descripcion }}</td>
                   <td class="px-3 py-4">
@@ -88,13 +100,15 @@ import { ProductFormComponent } from './product-form.component';
                   </td>
                   <td class="px-3 py-4">
                     <div class="flex items-center gap-1">
-                      <button
-                        (click)="openEdit(prod)"
-                        class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
-                        aria-label="Editar"
-                      >
-                        <span class="material-symbols-outlined text-[18px]">edit</span>
-                      </button>
+                      @if (prod.activo) {
+                        <button
+                          (click)="openEdit(prod)"
+                          class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
+                          aria-label="Editar"
+                        >
+                          <span class="material-symbols-outlined text-[18px]">edit</span>
+                        </button>
+                      }
                       <button
                         (click)="toggleActivo(prod)"
                         class="rounded p-1 transition hover:bg-[#f3f3f3]"
@@ -105,13 +119,15 @@ import { ProductFormComponent } from './product-form.component';
                           {{ prod.activo ? 'toggle_on' : 'toggle_off' }}
                         </span>
                       </button>
-                      <button
-                        (click)="onDelete(prod)"
-                        class="rounded p-1 text-[#4c4546] transition hover:bg-[#ffebee] hover:text-[#ba1a1a]"
-                        aria-label="Eliminar"
-                      >
-                        <span class="material-symbols-outlined text-[18px]">delete</span>
-                      </button>
+                      @if (prod.activo) {
+                        <button
+                          (click)="onDelete(prod)"
+                          class="rounded p-1 text-[#4c4546] transition hover:bg-[#ffebee] hover:text-[#ba1a1a]"
+                          aria-label="Eliminar"
+                        >
+                          <span class="material-symbols-outlined text-[18px]">delete</span>
+                        </button>
+                      }
                     </div>
                   </td>
                 </tr>
@@ -146,6 +162,7 @@ export class ProductsComponent implements OnInit {
   readonly filteredProducts = signal<Producto[]>([]);
   readonly categorias = signal<Categoria[]>([]);
   searchTerm = '';
+  estadoFilter = 'todos';
   showForm = signal(false);
   editingProducto: Producto | null = null;
   formError = signal<string | null>(null);
@@ -166,12 +183,18 @@ export class ProductsComponent implements OnInit {
 
   filterProducts(): void {
     const term = this.searchTerm.toLowerCase();
+    const estado = this.estadoFilter;
     this.filteredProducts.set(this.allProducts().filter(
-      (p) =>
-        p.codigoInterno.toLowerCase().includes(term) ||
-        p.descripcion?.toLowerCase().includes(term) ||
-        this.getCategoryName(p.idCategoria).toLowerCase().includes(term)
-    ));
+      (p) => {
+        if (estado === 'activos' && !p.activo) return false;
+        if (estado === 'inactivos' && p.activo) return false;
+        return (
+          p.codigoInterno.toLowerCase().includes(term) ||
+          p.descripcion?.toLowerCase().includes(term) ||
+          this.getCategoryName(p.idCategoria).toLowerCase().includes(term)
+        );
+      }
+    ).sort((a, b) => Number(b.activo) - Number(a.activo)));
   }
 
   getCategoryName(idCategoria: number): string {
@@ -239,7 +262,14 @@ export class ProductsComponent implements OnInit {
 
   onDelete(prod: Producto): void {
     if (confirm(`¿Está seguro de eliminar el producto "${prod.descripcion ?? ''}"?`)) {
-      this.productsApi.delete(prod.idProducto).subscribe(() => this.loadProducts());
+      this.productsApi.delete(prod.idProducto).subscribe({
+        next: () => this.loadProducts(),
+        error: (err) =>
+          alert(
+            (err as { error?: { message?: string } })?.error?.message ??
+              'No se pudo eliminar el producto.',
+          ),
+      });
     }
   }
 }

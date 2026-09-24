@@ -27,7 +27,7 @@ import { ProviderFormComponent } from './provider-form.component';
       </div>
 
       <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-sm">
-        <div class="mb-5">
+        <div class="mb-5 flex flex-wrap items-center gap-3">
           <div class="relative w-full max-w-sm">
             <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#7e7576]">search</span>
             <input
@@ -38,6 +38,15 @@ import { ProviderFormComponent } from './provider-form.component';
               type="text"
             />
           </div>
+          <select
+            [(ngModel)]="estadoFilter"
+            (change)="filterProviders()"
+            class="rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-2.5 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+          >
+            <option value="todos">Todos</option>
+            <option value="activos">Activos</option>
+            <option value="inactivos">Inactivos</option>
+          </select>
         </div>
 
         <div class="overflow-x-auto">
@@ -56,7 +65,10 @@ import { ProviderFormComponent } from './provider-form.component';
             </thead>
             <tbody class="text-sm text-[#1b1b1b]">
               @for (proveedor of filteredProviders(); track proveedor.idProveedor) {
-                <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
+                <tr
+                  class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]"
+                  [ngClass]="!proveedor.activo ? 'bg-[#f6f5f5] text-[#8b8586]' : ''"
+                >
                   <td class="px-4 py-4 font-semibold">{{ proveedor.razonSocial }}</td>
                   <td class="px-4 py-4 text-[#4c4546]">{{ proveedor.cuit }}</td>
                   <td class="px-4 py-4 text-[#4c4546]">{{ proveedor.email || '—' }}</td>
@@ -81,13 +93,15 @@ import { ProviderFormComponent } from './provider-form.component';
                   </td>
                   <td class="px-4 py-4">
                     <div class="flex items-center gap-1">
-                      <button
-                        (click)="openEdit(proveedor)"
-                        class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
-                        aria-label="Editar"
-                      >
-                        <span class="material-symbols-outlined text-[18px]">edit</span>
-                      </button>
+                      @if (proveedor.activo) {
+                        <button
+                          (click)="openEdit(proveedor)"
+                          class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
+                          aria-label="Editar"
+                        >
+                          <span class="material-symbols-outlined text-[18px]">edit</span>
+                        </button>
+                      }
                       <button
                         (click)="toggleActivo(proveedor)"
                         class="rounded p-1 transition hover:bg-[#f3f3f3]"
@@ -98,13 +112,15 @@ import { ProviderFormComponent } from './provider-form.component';
                           {{ proveedor.activo ? 'toggle_on' : 'toggle_off' }}
                         </span>
                       </button>
-                      <button
-                        (click)="onDelete(proveedor)"
-                        class="rounded p-1 text-[#4c4546] transition hover:bg-[#ffebee] hover:text-[#ba1a1a]"
-                        aria-label="Eliminar"
-                      >
-                        <span class="material-symbols-outlined text-[18px]">delete</span>
-                      </button>
+                      @if (proveedor.activo) {
+                        <button
+                          (click)="onDelete(proveedor)"
+                          class="rounded p-1 text-[#4c4546] transition hover:bg-[#ffebee] hover:text-[#ba1a1a]"
+                          aria-label="Eliminar"
+                        >
+                          <span class="material-symbols-outlined text-[18px]">delete</span>
+                        </button>
+                      }
                     </div>
                   </td>
                 </tr>
@@ -137,6 +153,7 @@ export class ProvidersComponent implements OnInit {
   readonly allProviders = signal<Proveedor[]>([]);
   readonly filteredProviders = signal<Proveedor[]>([]);
   searchTerm = '';
+  estadoFilter = 'todos';
   showForm = signal(false);
   editingProveedor: Proveedor | null = null;
   formError = signal<string | null>(null);
@@ -163,12 +180,18 @@ export class ProvidersComponent implements OnInit {
 
   filterProviders(): void {
     const term = this.searchTerm.toLowerCase();
+    const estado = this.estadoFilter;
     this.filteredProviders.set(this.allProviders().filter(
-      (p) =>
-        p.razonSocial.toLowerCase().includes(term) ||
-        p.cuit.toLowerCase().includes(term) ||
-        (p.email?.toLowerCase().includes(term) ?? false)
-    ));
+      (p) => {
+        if (estado === 'activos' && !p.activo) return false;
+        if (estado === 'inactivos' && p.activo) return false;
+        return (
+          p.razonSocial.toLowerCase().includes(term) ||
+          p.cuit.toLowerCase().includes(term) ||
+          (p.email?.toLowerCase().includes(term) ?? false)
+        );
+      }
+    ).sort((a, b) => Number(b.activo) - Number(a.activo)));
   }
 
   openCreate(): void {
@@ -227,7 +250,14 @@ export class ProvidersComponent implements OnInit {
 
   onDelete(proveedor: Proveedor): void {
     if (confirm(`¿Está seguro de eliminar al proveedor "${proveedor.razonSocial}"?`)) {
-      this.providersApi.delete(proveedor.idProveedor).subscribe(() => this.loadProviders());
+      this.providersApi.delete(proveedor.idProveedor).subscribe({
+        next: () => this.loadProviders(),
+        error: (err) =>
+          alert(
+            (err as { error?: { message?: string } })?.error?.message ??
+              'No se pudo eliminar el proveedor.',
+          ),
+      });
     }
   }
 }

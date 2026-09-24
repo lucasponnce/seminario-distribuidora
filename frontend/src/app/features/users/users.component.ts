@@ -27,7 +27,7 @@ import { UserFormComponent, UserSubmitEvent } from './user-form.component';
       </div>
 
       <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-sm">
-        <div class="mb-5">
+        <div class="mb-5 flex flex-wrap items-center gap-3">
           <div class="relative w-full max-w-sm">
             <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#7e7576]">search</span>
             <input
@@ -38,6 +38,15 @@ import { UserFormComponent, UserSubmitEvent } from './user-form.component';
               type="text"
             />
           </div>
+          <select
+            [(ngModel)]="estadoFilter"
+            (change)="filterUsers()"
+            class="rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-2.5 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+          >
+            <option value="todos">Todos</option>
+            <option value="activos">Activos</option>
+            <option value="inactivos">Inactivos</option>
+          </select>
         </div>
 
         <div class="overflow-x-auto">
@@ -54,7 +63,10 @@ import { UserFormComponent, UserSubmitEvent } from './user-form.component';
             </thead>
             <tbody class="text-sm text-[#1b1b1b]">
               @for (user of filteredUsers(); track user.idUsuario) {
-                <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
+                <tr
+                  class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]"
+                  [ngClass]="!user.activo ? 'bg-[#f6f5f5] text-[#8b8586]' : ''"
+                >
                   <td class="px-4 py-4 font-semibold">{{ user.nombre }} {{ user.apellido }}</td>
                   <td class="px-4 py-4 text-[#4c4546]">{{ user.username }}</td>
                   <td class="px-4 py-4 text-[#4c4546]">{{ user.email }}</td>
@@ -77,13 +89,15 @@ import { UserFormComponent, UserSubmitEvent } from './user-form.component';
                   </td>
                   <td class="px-4 py-4">
                     <div class="flex items-center gap-1">
-                      <button
-                        (click)="openEdit(user)"
-                        class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
-                        aria-label="Editar"
-                      >
-                        <span class="material-symbols-outlined text-[18px]">edit</span>
-                      </button>
+                      @if (user.activo) {
+                        <button
+                          (click)="openEdit(user)"
+                          class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
+                          aria-label="Editar"
+                        >
+                          <span class="material-symbols-outlined text-[18px]">edit</span>
+                        </button>
+                      }
                       <button
                         (click)="toggleActivo(user)"
                         class="rounded p-1 transition hover:bg-[#f3f3f3]"
@@ -94,13 +108,15 @@ import { UserFormComponent, UserSubmitEvent } from './user-form.component';
                           {{ user.activo ? 'toggle_on' : 'toggle_off' }}
                         </span>
                       </button>
-                      <button
-                        (click)="onDelete(user)"
-                        class="rounded p-1 text-[#4c4546] transition hover:bg-[#ffebee] hover:text-[#ba1a1a]"
-                        aria-label="Eliminar"
-                      >
-                        <span class="material-symbols-outlined text-[18px]">delete</span>
-                      </button>
+                      @if (user.activo) {
+                        <button
+                          (click)="onDelete(user)"
+                          class="rounded p-1 text-[#4c4546] transition hover:bg-[#ffebee] hover:text-[#ba1a1a]"
+                          aria-label="Eliminar"
+                        >
+                          <span class="material-symbols-outlined text-[18px]">delete</span>
+                        </button>
+                      }
                     </div>
                   </td>
                 </tr>
@@ -133,6 +149,7 @@ export class UsersComponent implements OnInit {
   readonly allUsers = signal<Usuario[]>([]);
   readonly filteredUsers = signal<Usuario[]>([]);
   searchTerm = '';
+  estadoFilter = 'todos';
   showForm = signal(false);
   editingUsuario: Usuario | null = null;
   formError = signal<string | null>(null);
@@ -150,13 +167,21 @@ export class UsersComponent implements OnInit {
 
   filterUsers(): void {
     const term = this.searchTerm.toLowerCase();
+    const estado = this.estadoFilter;
     this.filteredUsers.set(
-      this.allUsers().filter(
-        (u) =>
-          `${u.nombre} ${u.apellido}`.toLowerCase().includes(term) ||
-          u.username.toLowerCase().includes(term) ||
-          u.email.toLowerCase().includes(term)
-      )
+      this.allUsers()
+        .filter(
+          (u) => {
+            if (estado === 'activos' && !u.activo) return false;
+            if (estado === 'inactivos' && u.activo) return false;
+            return (
+              `${u.nombre} ${u.apellido}`.toLowerCase().includes(term) ||
+              u.username.toLowerCase().includes(term) ||
+              u.email.toLowerCase().includes(term)
+            );
+          }
+        )
+        .sort((a, b) => Number(b.activo) - Number(a.activo))
     );
   }
 
@@ -221,7 +246,14 @@ export class UsersComponent implements OnInit {
 
   onDelete(user: Usuario): void {
     if (confirm(`¿Está seguro de eliminar al usuario "${user.username}"?`)) {
-      this.usersApi.delete(user.idUsuario).subscribe(() => this.loadUsers());
+      this.usersApi.delete(user.idUsuario).subscribe({
+        next: () => this.loadUsers(),
+        error: (err) =>
+          alert(
+            (err as { error?: { message?: string } })?.error?.message ??
+              'No se pudo eliminar el usuario.',
+          ),
+      });
     }
   }
 }

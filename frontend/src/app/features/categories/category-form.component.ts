@@ -40,7 +40,7 @@ import { Categoria } from '../../core/models/categoria.model';
 
           <div>
             <label for="descripcion" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4c4546]">
-              Descripción *
+              Descripción
             </label>
             <textarea
               id="descripcion"
@@ -50,11 +50,6 @@ import { Categoria } from '../../core/models/categoria.model';
               class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
               [style.border-color]="(form.get('descripcion')?.touched && form.get('descripcion')?.invalid) ? '#ba1a1a' : ''"
             ></textarea>
-            @if (form.get('descripcion')?.touched && form.get('descripcion')?.hasError('required')) {
-              <p class="mt-1 text-xs text-[#ba1a1a]">
-                La descripción es requerida.
-              </p>
-            }
             @if (form.get('descripcion')?.touched && form.get('descripcion')?.hasError('maxlength')) {
               <p class="mt-1 text-xs text-[#ba1a1a]">
                 Máximo 200 caracteres.
@@ -118,7 +113,7 @@ export class CategoryFormComponent implements OnChanges {
   constructor(private readonly fb: FormBuilder) {
     this.form = this.fb.group({
       nombre: ['', [Validators.required, Validators.maxLength(100)]],
-      descripcion: ['', [Validators.required, Validators.maxLength(200)]],
+      descripcion: ['', [Validators.maxLength(200)]],
       activo: [true],
     });
   }
@@ -139,7 +134,7 @@ export class CategoryFormComponent implements OnChanges {
     const value = this.form.getRawValue();
     this.save.emit({
       nombre: value.nombre.trim().toUpperCase(),
-      descripcion: value.descripcion.trim(),
+      descripcion: value.descripcion?.trim() || null,
       activo: this.categoria ? value.activo : true,
     });
   }

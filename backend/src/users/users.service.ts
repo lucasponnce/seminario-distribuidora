@@ -59,7 +59,6 @@ export class UsersService {
   // Buscamos todos los usuarios
   async findAll() {
     return this.prisma.usuario.findMany({
-      where: { activo: true },
       orderBy: { idUsuario: 'asc' },
       select: {
         idUsuario: true,
@@ -157,7 +156,7 @@ export class UsersService {
     }
   }
 
-  // Eliminamos un usuario por id (baja lógica)
+  // Eliminamos un usuario por id (borrado real con protección de integridad)
   async remove(id: number) {
     // Verificamos que exista
     const usuario = await this.prisma.usuario.findUnique({
@@ -168,10 +167,18 @@ export class UsersService {
       throw new NotFoundException(`Usuario con id ${id} no encontrado`);
     }
 
-    return this.prisma.usuario.update({
-      where: { idUsuario: id },
-      data: { activo: false },
-    });
+    try {
+      return await this.prisma.usuario.delete({
+        where: { idUsuario: id },
+      });
+    } catch (error) {
+      if (esErrorDeRestriccionDePrisma(error)) {
+        throw new ConflictException(
+          'No se puede eliminar: el usuario tiene registros asociados.',
+        );
+      }
+      throw error;
+    }
   }
 }
 
@@ -181,5 +188,14 @@ function esErrorDuplicadoDePrisma(error: unknown): boolean {
     error !== null &&
     'code' in error &&
     (error as { code?: string }).code === 'P2002'
+  );
+}
+
+function esErrorDeRestriccionDePrisma(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: string }).code === 'P2003'
   );
 }

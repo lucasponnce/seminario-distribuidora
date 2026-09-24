@@ -27,7 +27,7 @@ import { CategoryFormComponent } from './category-form.component';
       </div>
 
       <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-sm">
-        <div class="mb-5">
+        <div class="mb-5 flex flex-wrap items-center gap-3">
           <div class="relative w-full max-w-sm">
             <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#7e7576]">search</span>
             <input
@@ -38,6 +38,15 @@ import { CategoryFormComponent } from './category-form.component';
               type="text"
             />
           </div>
+          <select
+            [(ngModel)]="estadoFilter"
+            (change)="filterCategories()"
+            class="rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-2.5 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+          >
+            <option value="todos">Todos</option>
+            <option value="activos">Activos</option>
+            <option value="inactivos">Inactivos</option>
+          </select>
         </div>
 
         <div class="overflow-x-auto">
@@ -52,7 +61,10 @@ import { CategoryFormComponent } from './category-form.component';
             </thead>
             <tbody class="text-sm text-[#1b1b1b]">
               @for (cat of filteredCategories(); track cat.idCategoria) {
-                <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
+                <tr
+                  class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]"
+                  [ngClass]="!cat.activo ? 'bg-[#f6f5f5] text-[#8b8586]' : ''"
+                >
                   <td class="px-4 py-4 font-semibold">{{ cat.nombre }}</td>
                   <td class="px-4 py-4 text-[#4c4546]">{{ cat.descripcion || '—' }}</td>
                   <td class="px-4 py-4">
@@ -69,13 +81,15 @@ import { CategoryFormComponent } from './category-form.component';
                   </td>
                   <td class="px-4 py-4">
                     <div class="flex items-center gap-1">
-                      <button
-                        (click)="openEdit(cat)"
-                        class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
-                        aria-label="Editar"
-                      >
-                        <span class="material-symbols-outlined text-[18px]">edit</span>
-                      </button>
+                      @if (cat.activo) {
+                        <button
+                          (click)="openEdit(cat)"
+                          class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
+                          aria-label="Editar"
+                        >
+                          <span class="material-symbols-outlined text-[18px]">edit</span>
+                        </button>
+                      }
                       <button
                         (click)="toggleActivo(cat)"
                         class="rounded p-1 transition hover:bg-[#f3f3f3]"
@@ -86,13 +100,15 @@ import { CategoryFormComponent } from './category-form.component';
                           {{ cat.activo ? 'toggle_on' : 'toggle_off' }}
                         </span>
                       </button>
-                      <button
-                        (click)="onDelete(cat)"
-                        class="rounded p-1 text-[#4c4546] transition hover:bg-[#ffebee] hover:text-[#ba1a1a]"
-                        aria-label="Eliminar"
-                      >
-                        <span class="material-symbols-outlined text-[18px]">delete</span>
-                      </button>
+                      @if (cat.activo) {
+                        <button
+                          (click)="onDelete(cat)"
+                          class="rounded p-1 text-[#4c4546] transition hover:bg-[#ffebee] hover:text-[#ba1a1a]"
+                          aria-label="Eliminar"
+                        >
+                          <span class="material-symbols-outlined text-[18px]">delete</span>
+                        </button>
+                      }
                     </div>
                   </td>
                 </tr>
@@ -125,6 +141,7 @@ export class CategoriesComponent implements OnInit {
   readonly allCategories = signal<Categoria[]>([]);
   readonly filteredCategories = signal<Categoria[]>([]);
   searchTerm = '';
+  estadoFilter = 'todos';
   showForm = signal(false);
   editingCategoria: Categoria | null = null;
   formError = signal<string | null>(null);
@@ -142,11 +159,17 @@ export class CategoriesComponent implements OnInit {
 
   filterCategories(): void {
     const term = this.searchTerm.toLowerCase();
+    const estado = this.estadoFilter;
     this.filteredCategories.set(this.allCategories().filter(
-      (cat) =>
-        cat.nombre.toLowerCase().includes(term) ||
-        (cat.descripcion?.toLowerCase().includes(term) ?? false)
-    ));
+      (cat) => {
+        if (estado === 'activos' && !cat.activo) return false;
+        if (estado === 'inactivos' && cat.activo) return false;
+        return (
+          cat.nombre.toLowerCase().includes(term) ||
+          (cat.descripcion?.toLowerCase().includes(term) ?? false)
+        );
+      }
+    ).sort((a, b) => Number(b.activo) - Number(a.activo)));
   }
 
   openCreate(): void {
@@ -168,7 +191,7 @@ export class CategoriesComponent implements OnInit {
 
   onSave(data: Omit<Categoria, 'idCategoria'>): void {
     try {
-      const descripcion = data.descripcion?.trim() || '';
+      const descripcion = data.descripcion?.trim() || null;
       if (this.editingCategoria) {
         this.categoriesApi.update(this.editingCategoria.idCategoria, { ...data, descripcion }).subscribe({
           next: () => {
@@ -205,7 +228,14 @@ export class CategoriesComponent implements OnInit {
 
   onDelete(cat: Categoria): void {
     if (confirm(`¿Está seguro de eliminar la categoría "${cat.nombre}"?`)) {
-      this.categoriesApi.delete(cat.idCategoria).subscribe(() => this.loadCategories());
+      this.categoriesApi.delete(cat.idCategoria).subscribe({
+        next: () => this.loadCategories(),
+        error: (err) =>
+          alert(
+            (err as { error?: { message?: string } })?.error?.message ??
+              'No se pudo eliminar la categoría.',
+          ),
+      });
     }
   }
 }

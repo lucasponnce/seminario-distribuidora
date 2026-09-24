@@ -44,7 +44,6 @@ export class ProductsService {
   // Buscamos todos los productos
   async findAll() {
     return this.prisma.producto.findMany({
-      where: { activo: true },
       include: { categoria: true },
       orderBy: { idProducto: 'asc' },
     });
@@ -107,7 +106,7 @@ export class ProductsService {
     }
   }
 
-  // Eliminamos un producto (baja lógica)
+  // Eliminamos un producto (borrado real con protección de integridad)
   async remove(id: number) {
     const producto = await this.prisma.producto.findUnique({
       where: { idProducto: id },
@@ -117,10 +116,18 @@ export class ProductsService {
       throw new NotFoundException(`Producto con id ${id} no encontrado`);
     }
 
-    return this.prisma.producto.update({
-      where: { idProducto: id },
-      data: { activo: false },
-    });
+    try {
+      return await this.prisma.producto.delete({
+        where: { idProducto: id },
+      });
+    } catch (error) {
+      if (esErrorDeRestriccionDePrisma(error)) {
+        throw new ConflictException(
+          'No se puede eliminar: el producto tiene registros asociados.',
+        );
+      }
+      throw error;
+    }
   }
 
   // Chequea que los códigos no estén en uso por otro producto
@@ -156,6 +163,15 @@ export class ProductsService {
       );
     }
   }
+}
+
+function esErrorDeRestriccionDePrisma(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: string }).code === 'P2003'
+  );
 }
 
 function esErrorDuplicadoDePrisma(error: unknown): boolean {

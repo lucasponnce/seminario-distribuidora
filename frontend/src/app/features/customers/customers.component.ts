@@ -27,7 +27,7 @@ import { CustomerFormComponent } from './customer-form.component';
       </div>
 
       <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-sm">
-        <div class="mb-5">
+        <div class="mb-5 flex flex-wrap items-center gap-3">
           <div class="relative w-full max-w-sm">
             <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#7e7576]">search</span>
             <input
@@ -38,6 +38,15 @@ import { CustomerFormComponent } from './customer-form.component';
               type="text"
             />
           </div>
+          <select
+            [(ngModel)]="estadoFilter"
+            (change)="filterClients()"
+            class="rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-2.5 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+          >
+            <option value="todos">Todos</option>
+            <option value="activos">Activos</option>
+            <option value="inactivos">Inactivos</option>
+          </select>
         </div>
 
         <div class="overflow-x-auto">
@@ -56,7 +65,10 @@ import { CustomerFormComponent } from './customer-form.component';
             </thead>
             <tbody class="text-sm text-[#1b1b1b]">
               @for (cliente of filteredClients(); track cliente.idCliente) {
-                <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
+                <tr
+                  class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]"
+                  [ngClass]="!cliente.activo ? 'bg-[#f6f5f5] text-[#8b8586]' : ''"
+                >
                   <td class="px-4 py-4 font-semibold">{{ cliente.razonSocial }}</td>
                   <td class="px-4 py-4 text-[#4c4546]">{{ cliente.cuit }}</td>
                   <td class="px-4 py-4 text-[#4c4546]">{{ cliente.email || '—' }}</td>
@@ -81,13 +93,15 @@ import { CustomerFormComponent } from './customer-form.component';
                   </td>
                   <td class="px-4 py-4">
                     <div class="flex items-center gap-1">
-                      <button
-                        (click)="openEdit(cliente)"
-                        class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
-                        aria-label="Editar"
-                      >
-                        <span class="material-symbols-outlined text-[18px]">edit</span>
-                      </button>
+                      @if (cliente.activo) {
+                        <button
+                          (click)="openEdit(cliente)"
+                          class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
+                          aria-label="Editar"
+                        >
+                          <span class="material-symbols-outlined text-[18px]">edit</span>
+                        </button>
+                      }
                       <button
                         (click)="toggleActivo(cliente)"
                         class="rounded p-1 transition hover:bg-[#f3f3f3]"
@@ -98,13 +112,15 @@ import { CustomerFormComponent } from './customer-form.component';
                           {{ cliente.activo ? 'toggle_on' : 'toggle_off' }}
                         </span>
                       </button>
-                      <button
-                        (click)="onDelete(cliente)"
-                        class="rounded p-1 text-[#4c4546] transition hover:bg-[#ffebee] hover:text-[#ba1a1a]"
-                        aria-label="Eliminar"
-                      >
-                        <span class="material-symbols-outlined text-[18px]">delete</span>
-                      </button>
+                      @if (cliente.activo) {
+                        <button
+                          (click)="onDelete(cliente)"
+                          class="rounded p-1 text-[#4c4546] transition hover:bg-[#ffebee] hover:text-[#ba1a1a]"
+                          aria-label="Eliminar"
+                        >
+                          <span class="material-symbols-outlined text-[18px]">delete</span>
+                        </button>
+                      }
                     </div>
                   </td>
                 </tr>
@@ -137,6 +153,7 @@ export class CustomersComponent implements OnInit {
   readonly allClients = signal<Cliente[]>([]);
   readonly filteredClients = signal<Cliente[]>([]);
   searchTerm = '';
+  estadoFilter = 'todos';
   showForm = signal(false);
   editingCliente: Cliente | null = null;
   formError = signal<string | null>(null);
@@ -164,12 +181,18 @@ export class CustomersComponent implements OnInit {
 
   filterClients(): void {
     const term = this.searchTerm.toLowerCase();
+    const estado = this.estadoFilter;
     this.filteredClients.set(this.allClients().filter(
-      (c) =>
-        c.razonSocial.toLowerCase().includes(term) ||
-        c.cuit.toLowerCase().includes(term) ||
-        (c.email?.toLowerCase().includes(term) ?? false)
-    ));
+      (c) => {
+        if (estado === 'activos' && !c.activo) return false;
+        if (estado === 'inactivos' && c.activo) return false;
+        return (
+          c.razonSocial.toLowerCase().includes(term) ||
+          c.cuit.toLowerCase().includes(term) ||
+          (c.email?.toLowerCase().includes(term) ?? false)
+        );
+      }
+    ).sort((a, b) => Number(b.activo) - Number(a.activo)));
   }
 
   openCreate(): void {
@@ -228,7 +251,14 @@ export class CustomersComponent implements OnInit {
 
   onDelete(cliente: Cliente): void {
     if (confirm(`¿Está seguro de eliminar al cliente "${cliente.razonSocial}"?`)) {
-      this.clientsApi.delete(cliente.idCliente).subscribe(() => this.loadClients());
+      this.clientsApi.delete(cliente.idCliente).subscribe({
+        next: () => this.loadClients(),
+        error: (err) =>
+          alert(
+            (err as { error?: { message?: string } })?.error?.message ??
+              'No se pudo eliminar el cliente.',
+          ),
+      });
     }
   }
 }

@@ -39,7 +39,6 @@ export class CategoriesService {
   // Buscamos todas
   async findAll() {
     return this.prisma.categoria.findMany({
-      where: { activo: true },
       orderBy: { idCategoria: 'asc' },
     });
   }
@@ -99,7 +98,7 @@ export class CategoriesService {
     }
   }
 
-  // Eliminamos una categoría específica (baja lógica)
+  // Eliminamos una categoría específica (borrado real con protección de integridad)
   async remove(id: number) {
     const categoria = await this.prisma.categoria.findUnique({
       where: { idCategoria: id },
@@ -109,10 +108,18 @@ export class CategoriesService {
       throw new NotFoundException(`Categoría con id ${id} no encontrada`);
     }
 
-    return this.prisma.categoria.update({
-      where: { idCategoria: id },
-      data: { activo: false },
-    });
+    try {
+      return await this.prisma.categoria.delete({
+        where: { idCategoria: id },
+      });
+    } catch (error) {
+      if (esErrorDeRestriccionDePrisma(error)) {
+        throw new ConflictException(
+          'No se puede eliminar: la categoría tiene registros asociados.',
+        );
+      }
+      throw error;
+    }
   }
 }
 
@@ -122,5 +129,14 @@ function esErrorDuplicadoDePrisma(error: unknown): boolean {
     error !== null &&
     'code' in error &&
     (error as { code?: string }).code === 'P2002'
+  );
+}
+
+function esErrorDeRestriccionDePrisma(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: string }).code === 'P2003'
   );
 }

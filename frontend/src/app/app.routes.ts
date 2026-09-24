@@ -34,6 +34,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/products/products.component').then((m) => m.ProductsComponent),
       },
       {
+        path: 'lotes',
+        canActivate: [roleGuard],
+        data: { roles: ['administrador', 'encargado_stock'] },
+        loadComponent: () => import('./features/lotes/lotes.component').then((m) => m.LotesComponent),
+      },
+      {
         path: 'ventas',
         loadComponent: () => import('./features/sales/sales.component').then((m) => m.SalesComponent),
       },

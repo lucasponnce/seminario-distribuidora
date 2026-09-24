@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 
@@ -62,6 +62,12 @@ import { AuthService } from '../../../core/auth/auth.service';
             </div>
           </div>
 
+          @if (errorMessage()) {
+            <p class="text-sm font-medium text-[#ba1a1a]" role="alert">
+              {{ errorMessage() }}
+            </p>
+          }
+
           <button
             type="submit"
             [disabled]="isSubmitting"
@@ -78,6 +84,7 @@ export class LoginComponent {
   readonly loginForm: FormGroup;
   showPassword = false;
   isSubmitting = false;
+  readonly errorMessage = signal('');
 
   constructor(
     private readonly fb: FormBuilder,
@@ -101,10 +108,15 @@ export class LoginComponent {
     }
 
     this.isSubmitting = true;
+    this.errorMessage.set('');
     this.authService.login(this.loginForm.getRawValue()).subscribe({
       next: () => this.router.navigateByUrl('/dashboard'),
-      error: () => {
+      error: (err) => {
         this.isSubmitting = false;
+        this.errorMessage.set(
+          (err as { error?: { message?: string } })?.error?.message ??
+            'No se pudo iniciar sesión',
+        );
       },
     });
   }

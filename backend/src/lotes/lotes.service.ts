@@ -41,7 +41,6 @@ export class LotesService {
 
   async findAll() {
     return this.prisma.lote.findMany({
-      where: { activo: true },
       include: { producto: true },
       orderBy: { idLote: 'asc' },
     });
@@ -116,10 +115,18 @@ export class LotesService {
       throw new NotFoundException(`Lote con id ${id} no encontrado`);
     }
 
-    return this.prisma.lote.update({
-      where: { idLote: id },
-      data: { activo: false },
-    });
+    try {
+      return await this.prisma.lote.delete({
+        where: { idLote: id },
+      });
+    } catch (error) {
+      if (esErrorDeRestriccionDePrisma(error)) {
+        throw new ConflictException(
+          'No se puede eliminar: el lote tiene ventas asociadas.',
+        );
+      }
+      throw error;
+    }
   }
 
   private async verificarLoteNoDuplicado(
@@ -149,5 +156,14 @@ function esErrorDuplicadoDePrisma(error: unknown): boolean {
     error !== null &&
     'code' in error &&
     (error as { code?: string }).code === 'P2002'
+  );
+}
+
+function esErrorDeRestriccionDePrisma(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: string }).code === 'P2003'
   );
 }

@@ -23,31 +23,35 @@ export class LotesController {
   constructor(private readonly lotesService: LotesService) {}
 
   @UseGuards(RolesGuard)
-  @Roles(Rol.ADMINISTRADOR)
+  @Roles(Rol.ENCARGADO_STOCK)
   @Post()
   create(@Body() dto: CreateLoteDto) {
     return this.lotesService.create(dto);
   }
 
+  @UseGuards(RolesGuard)
+  @Roles(Rol.ADMINISTRADOR, Rol.ENCARGADO_STOCK)
   @Get()
   findAll() {
     return this.lotesService.findAll();
   }
 
+  @UseGuards(RolesGuard)
+  @Roles(Rol.ADMINISTRADOR, Rol.ENCARGADO_STOCK)
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.lotesService.findOne(id);
   }
 
   @UseGuards(RolesGuard)
-  @Roles(Rol.ADMINISTRADOR)
+  @Roles(Rol.ENCARGADO_STOCK)
   @Patch(':id')
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateLoteDto) {
     return this.lotesService.update(id, dto);
   }
 
   @UseGuards(RolesGuard)
-  @Roles(Rol.ADMINISTRADOR)
+  @Roles(Rol.ENCARGADO_STOCK)
   @Delete(':id')
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.lotesService.remove(id);

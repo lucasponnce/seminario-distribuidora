@@ -60,6 +60,12 @@ export class SidebarComponent {
     { label: 'Inventario', path: '/inventario', icon: 'inventory_2' },
     { label: 'Categorías', path: '/categorias', icon: 'category' },
     { label: 'Productos', path: '/productos', icon: 'wine_bar' },
+    {
+      label: 'Lotes',
+      path: '/lotes',
+      icon: 'inventory',
+      roles: ['administrador', 'encargado_stock'],
+    },
     { label: 'Ventas', path: '/ventas', icon: 'payments' },
     { label: 'Compras', path: '/compras', icon: 'shopping_cart' },
     { label: 'Reportes', path: '/reportes', icon: 'bar_chart' },
