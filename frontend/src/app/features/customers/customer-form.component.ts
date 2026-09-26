@@ -234,7 +234,7 @@ export class CustomerFormComponent implements OnChanges {
     this.errorMessage = '';
     const value = this.form.getRawValue();
     this.save.emit({
-      razonSocial: value.razonSocial.trim().toUpperCase(),
+      razonSocial: value.razonSocial.trim(),
       cuit: value.cuit.trim(),
       condicionIva: value.condicionIva,
       email: value.email?.trim() || null,

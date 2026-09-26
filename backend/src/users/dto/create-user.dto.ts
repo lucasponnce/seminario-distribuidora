@@ -4,6 +4,7 @@ import {
   IsNotEmpty,
   IsString,
   MinLength,
+  MaxLength,
 } from 'class-validator';
 import { Rol } from '../../generated/prisma/client';
 
@@ -26,6 +27,7 @@ export class CreateUserDto {
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(72)
   @MinLength(8)
   password!: string;
 

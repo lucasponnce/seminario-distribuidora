@@ -102,7 +102,7 @@ export type UserSubmitEvent =
                   id="password"
                   type="password"
                   formControlName="password"
-                  maxlength="255"
+                  maxlength="72"
                   class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
                   [style.border-color]="(form.get('password')?.touched && form.get('password')?.invalid) ? '#ba1a1a' : ''"
                 />
@@ -185,7 +185,7 @@ export class UserFormComponent implements OnChanges {
       apellido: ['', [Validators.required, Validators.maxLength(100)]],
       username: ['', [Validators.required, Validators.maxLength(50)]],
       email: ['', [Validators.required, Validators.maxLength(100), Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(255)]],
+      password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
       rol: ['VENDEDOR', [Validators.required]],
       activo: [true],
     });

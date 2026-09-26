@@ -133,7 +133,7 @@ export class CategoryFormComponent implements OnChanges {
     this.errorMessage = '';
     const value = this.form.getRawValue();
     this.save.emit({
-      nombre: value.nombre.trim().toUpperCase(),
+      nombre: value.nombre.trim(),
       descripcion: value.descripcion?.trim() || null,
       activo: this.categoria ? value.activo : true,
     });
