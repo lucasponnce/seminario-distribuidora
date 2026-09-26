@@ -13,6 +13,7 @@ import { LotesModule } from './lotes/lotes.module';
   imports: [
     ThrottlerModule.forRoot({
       throttlers: [{ ttl: 60000, limit: 5 }],
+      errorMessage: 'Demasiados intentos. Intente más tarde.',
     }),
     PrismaModule,
     UsersModule,

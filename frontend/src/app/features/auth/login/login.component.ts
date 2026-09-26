@@ -35,6 +35,11 @@ import { AuthService } from '../../../core/auth/auth.service';
                 class="w-full rounded-lg border border-outline-variant bg-surface py-3 pl-10 pr-4 text-body-lg text-on-surface outline-none transition-colors duration-200 focus:border-primary focus:ring-2 focus:ring-primary placeholder:text-on-surface-variant/50"
               />
             </div>
+            @if (loginForm.get('username')?.touched && loginForm.get('username')?.hasError('required')) {
+              <p class="mt-1 text-sm font-medium text-[#ba1a1a]" role="alert">
+                El usuario es requerido.
+              </p>
+            }
           </div>
 
           <div>
@@ -60,6 +65,11 @@ import { AuthService } from '../../../core/auth/auth.service';
                 <span class="material-symbols-outlined">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
               </button>
             </div>
+            @if (loginForm.get('password')?.touched && loginForm.get('password')?.hasError('required')) {
+              <p class="mt-1 text-sm font-medium text-[#ba1a1a]" role="alert">
+                La contraseña es requerida.
+              </p>
+            }
           </div>
 
           @if (errorMessage()) {
@@ -93,7 +103,7 @@ export class LoginComponent {
   ) {
     this.loginForm = this.fb.nonNullable.group({
       username: ['', [Validators.required]],
-      password: ['', [Validators.required, Validators.minLength(6)]],
+      password: ['', [Validators.required]],
     });
   }
 
