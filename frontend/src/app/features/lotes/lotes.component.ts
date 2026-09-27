@@ -204,7 +204,7 @@ export class LotesComponent implements OnInit {
         const aInactivo = a.activo ? 0 : 1;
         const bInactivo = b.activo ? 0 : 1;
         if (aInactivo !== bInactivo) return aInactivo - bInactivo;
-        if (!a.activo) return 0;
+        if (!a.activo) return a.numeroLote.localeCompare(b.numeroLote);
         return this.vencimientoRank(a) - this.vencimientoRank(b);
       });
     } else {
@@ -284,12 +284,11 @@ export class LotesComponent implements OnInit {
     this.editingLote = null;
   }
 
-  onSave(data: Omit<Lote, 'idLote' | 'fechaAlta' | 'producto'>): void {
+  onSave(data: Omit<Lote, 'idLote' | 'fechaAlta' | 'producto' | 'activo'>): void {
     this.formError.set(null);
-    const { activo: _activo, ...payload } = data;
     if (this.editingLote) {
       this.lotesApi
-        .update(this.editingLote.idLote, { ...payload, activo: data.activo })
+        .update(this.editingLote.idLote, data)
         .subscribe({
           next: () => {
             this.closeForm();
@@ -298,7 +297,7 @@ export class LotesComponent implements OnInit {
           error: (err) => this.handleError(err),
         });
     } else {
-      this.lotesApi.create(payload).subscribe({
+      this.lotesApi.create(data).subscribe({
         next: () => {
           this.closeForm();
           this.loadLotes();

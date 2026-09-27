@@ -95,18 +95,6 @@ import { ProductsApiService } from '../../core/services/products/products.api.se
             }
           </div>
 
-          @if (lote) {
-            <div class="flex items-center gap-3">
-              <label class="relative inline-flex cursor-pointer items-center">
-                <input type="checkbox" formControlName="activo" class="peer sr-only" />
-                <div class="h-6 w-11 rounded-full bg-[#cfcfcf] transition peer-checked:bg-[#2e7d32]">
-                  <div class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition peer-checked:translate-x-5"></div>
-                </div>
-              </label>
-              <span class="text-sm text-[#1b1b1b]">{{ form.get('activo')?.value ? 'Activo' : 'Inactivo' }}</span>
-            </div>
-          }
-
           @if (serverError || errorMessage) {
             <p class="text-sm text-[#ba1a1a]">{{ serverError || errorMessage }}</p>
           }
@@ -135,7 +123,7 @@ import { ProductsApiService } from '../../core/services/products/products.api.se
 export class LoteFormComponent implements OnChanges {
   @Input() lote: Lote | null = null;
   @Input() serverError: string | null = null;
-  @Output() save = new EventEmitter<Omit<Lote, 'idLote' | 'fechaAlta' | 'producto'>>();
+  @Output() save = new EventEmitter<Omit<Lote, 'idLote' | 'fechaAlta' | 'producto' | 'activo'>>();
   @Output() cancel = new EventEmitter<void>();
 
   private readonly fb = inject(FormBuilder);
@@ -151,7 +139,6 @@ export class LoteFormComponent implements OnChanges {
       numeroLote: ['', [Validators.required, Validators.maxLength(50)]],
       cantidad: [0, [Validators.required, Validators.min(0)]],
       fechaVencimiento: ['', [Validators.required]],
-      activo: [true],
     });
 
     this.productsApi.getAll().subscribe((prods) => {
@@ -166,7 +153,6 @@ export class LoteFormComponent implements OnChanges {
         numeroLote: this.lote.numeroLote,
         cantidad: this.lote.cantidad,
         fechaVencimiento: this.toDateInputValue(this.lote.fechaVencimiento),
-        activo: this.lote.activo,
       });
     }
   }
@@ -185,7 +171,6 @@ export class LoteFormComponent implements OnChanges {
       numeroLote: v.numeroLote.trim().toUpperCase(),
       cantidad: Number(v.cantidad),
       fechaVencimiento: v.fechaVencimiento,
-      activo: this.lote ? v.activo : true,
     });
   }
 

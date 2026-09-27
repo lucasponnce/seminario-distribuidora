@@ -132,22 +132,6 @@ import { Cliente, CondicionIva } from '../../core/models/cliente.model';
             </div>
           </div>
 
-          @if (cliente) {
-          <div class="flex items-center gap-3">
-            <label class="relative inline-flex cursor-pointer items-center">
-              <input
-                type="checkbox"
-                formControlName="activo"
-                class="peer sr-only"
-              />
-              <div class="h-6 w-11 rounded-full bg-[#cfcfcf] transition peer-checked:bg-[#2e7d32]">
-                <div class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition peer-checked:translate-x-5"></div>
-              </div>
-            </label>
-            <span class="text-sm text-[#1b1b1b]">{{ form.get('activo')?.value ? 'Activo' : 'Inactivo' }}</span>
-          </div>
-        }
-
           @if (serverError || errorMessage) {
             <p class="text-sm text-[#ba1a1a]">{{ serverError || errorMessage }}</p>
           }
@@ -176,7 +160,7 @@ import { Cliente, CondicionIva } from '../../core/models/cliente.model';
 export class CustomerFormComponent implements OnChanges {
   @Input() cliente: Cliente | null = null;
   @Input() serverError: string | null = null;
-  @Output() save = new EventEmitter<Omit<Cliente, 'idCliente'>>();
+  @Output() save = new EventEmitter<Omit<Cliente, 'idCliente' | 'activo'>>();
   @Output() cancel = new EventEmitter<void>();
 
   readonly condicionIvaOptions: CondicionIva[] = [
@@ -199,7 +183,6 @@ export class CustomerFormComponent implements OnChanges {
       direccion: ['', [Validators.maxLength(200)]],
       localidad: ['', [Validators.maxLength(100)]],
       provincia: ['', [Validators.maxLength(100)]],
-      activo: [true],
     });
   }
 
@@ -214,7 +197,6 @@ export class CustomerFormComponent implements OnChanges {
         direccion: this.cliente.direccion ?? '',
         localidad: this.cliente.localidad ?? '',
         provincia: this.cliente.provincia ?? '',
-        activo: this.cliente.activo,
       });
     }
   }
@@ -242,7 +224,6 @@ export class CustomerFormComponent implements OnChanges {
       direccion: value.direccion?.trim() || null,
       localidad: value.localidad?.trim() || null,
       provincia: value.provincia?.trim() || null,
-      activo: this.cliente ? value.activo : true,
     });
   }
 

@@ -167,18 +167,6 @@ import { CategoriesApiService } from '../../core/services/categories/categories.
             </div>
           </div>
 
-          @if (producto) {
-            <div class="flex items-center gap-3">
-              <label class="relative inline-flex cursor-pointer items-center">
-                <input type="checkbox" formControlName="activo" class="peer sr-only" />
-                <div class="h-6 w-11 rounded-full bg-[#cfcfcf] transition peer-checked:bg-[#2e7d32]">
-                  <div class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition peer-checked:translate-x-5"></div>
-                </div>
-              </label>
-              <span class="text-sm text-[#1b1b1b]">{{ form.get('activo')?.value ? 'Activo' : 'Inactivo' }}</span>
-            </div>
-          }
-
           @if (serverError || errorMessage) {
             <p class="text-sm text-[#ba1a1a]">{{ serverError || errorMessage }}</p>
           }
@@ -207,7 +195,7 @@ import { CategoriesApiService } from '../../core/services/categories/categories.
 export class ProductFormComponent implements OnChanges {
   @Input() producto: Producto | null = null;
   @Input() serverError: string | null = null;
-  @Output() save = new EventEmitter<Omit<Producto, 'idProducto'>>();
+  @Output() save = new EventEmitter<Omit<Producto, 'idProducto' | 'activo'>>();
   @Output() cancel = new EventEmitter<void>();
 
   private readonly fb = inject(FormBuilder);
@@ -230,7 +218,6 @@ export class ProductFormComponent implements OnChanges {
       stockActual: [0, [Validators.min(0)]],
       stockMinimo: [0, [Validators.min(0)]],
       stockMaximo: [null as number | null],
-      activo: [true],
     });
 
     this.categoriesApi.getAll().subscribe((cats) => {
@@ -252,7 +239,6 @@ export class ProductFormComponent implements OnChanges {
         stockActual: this.producto.stockActual,
         stockMinimo: this.producto.stockMinimo,
         stockMaximo: this.producto.stockMaximo,
-        activo: this.producto.activo,
       });
     }
   }
@@ -273,7 +259,6 @@ export class ProductFormComponent implements OnChanges {
       stockActual: Number(v.stockActual),
       stockMinimo: Number(v.stockMinimo),
       stockMaximo: v.stockMaximo != null ? Number(v.stockMaximo) : null,
-      activo: this.producto ? v.activo : true,
     });
   }
 

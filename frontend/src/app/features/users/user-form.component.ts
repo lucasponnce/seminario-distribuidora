@@ -131,18 +131,6 @@ export type UserSubmitEvent =
             </div>
           </div>
 
-          @if (usuario) {
-            <div class="flex items-center gap-3">
-              <label class="relative inline-flex cursor-pointer items-center">
-                <input type="checkbox" formControlName="activo" class="peer sr-only" />
-                <div class="h-6 w-11 rounded-full bg-[#cfcfcf] transition peer-checked:bg-[#2e7d32]">
-                  <div class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition peer-checked:translate-x-5"></div>
-                </div>
-              </label>
-              <span class="text-sm text-[#1b1b1b]">{{ form.get('activo')?.value ? 'Activo' : 'Inactivo' }}</span>
-            </div>
-          }
-
           @if (serverError || errorMessage) {
             <p class="text-sm text-[#ba1a1a]">{{ serverError || errorMessage }}</p>
           }
@@ -187,7 +175,6 @@ export class UserFormComponent implements OnChanges {
       email: ['', [Validators.required, Validators.maxLength(100), Validators.email]],
       password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
       rol: ['VENDEDOR', [Validators.required]],
-      activo: [true],
     });
   }
 
@@ -199,7 +186,6 @@ export class UserFormComponent implements OnChanges {
         username: this.usuario.username,
         email: this.usuario.email,
         rol: this.usuario.rol,
-        activo: this.usuario.activo,
       });
       this.form.get('password')?.clearValidators();
       this.form.get('password')?.updateValueAndValidity();
@@ -228,7 +214,7 @@ export class UserFormComponent implements OnChanges {
       rol: value.rol as RolUsuario,
     };
     if (this.usuario) {
-      this.save.emit({ modo: 'editar', data: { ...base, activo: value.activo } });
+      this.save.emit({ modo: 'editar', data: { ...base } });
     } else {
       this.save.emit({ modo: 'crear', data: { ...base, password: value.password } });
     }

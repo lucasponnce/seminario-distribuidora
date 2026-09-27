@@ -194,7 +194,10 @@ export class ProductsComponent implements OnInit {
           this.getCategoryName(p.idCategoria).toLowerCase().includes(term)
         );
       }
-    ).sort((a, b) => Number(b.activo) - Number(a.activo)));
+    ).sort(
+      (a, b) =>
+        Number(b.activo) - Number(a.activo) || a.codigoInterno.localeCompare(b.codigoInterno),
+    ));
   }
 
   getCategoryName(idCategoria: number): string {
@@ -222,11 +225,11 @@ export class ProductsComponent implements OnInit {
     this.editingProducto = null;
   }
 
-  onSave(data: Omit<Producto, 'idProducto'>): void {
+  onSave(data: Omit<Producto, 'idProducto' | 'activo'>): void {
     try {
       const { stockActual: _stockActual, ...rest } = data;
       if (this.editingProducto) {
-        this.productsApi.update(this.editingProducto.idProducto, { ...rest, activo: data.activo }).subscribe({
+        this.productsApi.update(this.editingProducto.idProducto, rest).subscribe({
           next: () => {
             this.closeForm();
             this.loadProducts();
@@ -234,8 +237,7 @@ export class ProductsComponent implements OnInit {
           error: (err) => this.handleError(err),
         });
       } else {
-        const { activo: _activo, ...createPayload } = rest;
-        this.productsApi.create(createPayload).subscribe({
+        this.productsApi.create(rest).subscribe({
           next: () => {
             this.closeForm();
             this.loadProducts();

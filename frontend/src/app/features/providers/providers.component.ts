@@ -191,7 +191,9 @@ export class ProvidersComponent implements OnInit {
           (p.email?.toLowerCase().includes(term) ?? false)
         );
       }
-    ).sort((a, b) => Number(b.activo) - Number(a.activo)));
+    ).sort(
+      (a, b) => Number(b.activo) - Number(a.activo) || a.razonSocial.localeCompare(b.razonSocial),
+    ));
   }
 
   openCreate(): void {
@@ -211,7 +213,7 @@ export class ProvidersComponent implements OnInit {
     this.editingProveedor = null;
   }
 
-  onSave(data: Omit<Proveedor, 'idProveedor'>): void {
+  onSave(data: Omit<Proveedor, 'idProveedor' | 'activo'>): void {
     try {
       if (this.editingProveedor) {
         this.providersApi.update(this.editingProveedor.idProveedor, data).subscribe({
@@ -222,8 +224,7 @@ export class ProvidersComponent implements OnInit {
           error: (err) => this.handleError(err),
         });
       } else {
-        const { activo: _activo, ...payload } = data;
-        this.providersApi.create(payload).subscribe({
+        this.providersApi.create(data).subscribe({
           next: () => {
             this.closeForm();
             this.loadProviders();

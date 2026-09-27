@@ -60,22 +60,6 @@ import { Categoria } from '../../core/models/categoria.model';
             </p>
           </div>
 
-          @if (categoria) {
-          <div class="flex items-center gap-3">
-            <label class="relative inline-flex cursor-pointer items-center">
-              <input
-                type="checkbox"
-                formControlName="activo"
-                class="peer sr-only"
-              />
-              <div class="h-6 w-11 rounded-full bg-[#cfcfcf] transition peer-checked:bg-[#2e7d32]">
-                <div class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition peer-checked:translate-x-5"></div>
-              </div>
-            </label>
-            <span class="text-sm text-[#1b1b1b]">{{ form.get('activo')?.value ? 'Activo' : 'Inactivo' }}</span>
-          </div>
-        }
-
           @if (serverError || errorMessage) {
             <p class="text-sm text-[#ba1a1a]">{{ serverError || errorMessage }}</p>
           }
@@ -104,7 +88,7 @@ import { Categoria } from '../../core/models/categoria.model';
 export class CategoryFormComponent implements OnChanges {
   @Input() categoria: Categoria | null = null;
   @Input() serverError: string | null = null;
-  @Output() save = new EventEmitter<Omit<Categoria, 'idCategoria'>>();
+  @Output() save = new EventEmitter<Omit<Categoria, 'idCategoria' | 'activo'>>();
   @Output() cancel = new EventEmitter<void>();
 
   form: FormGroup;
@@ -114,7 +98,6 @@ export class CategoryFormComponent implements OnChanges {
     this.form = this.fb.group({
       nombre: ['', [Validators.required, Validators.maxLength(100)]],
       descripcion: ['', [Validators.maxLength(200)]],
-      activo: [true],
     });
   }
 
@@ -123,7 +106,6 @@ export class CategoryFormComponent implements OnChanges {
       this.form.patchValue({
         nombre: this.categoria.nombre,
         descripcion: this.categoria.descripcion ?? '',
-        activo: this.categoria.activo,
       });
     }
   }
@@ -135,7 +117,6 @@ export class CategoryFormComponent implements OnChanges {
     this.save.emit({
       nombre: value.nombre.trim(),
       descripcion: value.descripcion?.trim() || null,
-      activo: this.categoria ? value.activo : true,
     });
   }
 

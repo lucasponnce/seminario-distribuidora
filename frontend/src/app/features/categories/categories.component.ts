@@ -169,7 +169,9 @@ export class CategoriesComponent implements OnInit {
           (cat.descripcion?.toLowerCase().includes(term) ?? false)
         );
       }
-    ).sort((a, b) => Number(b.activo) - Number(a.activo)));
+    ).sort(
+      (a, b) => Number(b.activo) - Number(a.activo) || a.nombre.localeCompare(b.nombre),
+    ));
   }
 
   openCreate(): void {
@@ -189,7 +191,7 @@ export class CategoriesComponent implements OnInit {
     this.editingCategoria = null;
   }
 
-  onSave(data: Omit<Categoria, 'idCategoria'>): void {
+  onSave(data: Omit<Categoria, 'idCategoria' | 'activo'>): void {
     try {
       const descripcion = data.descripcion?.trim() || null;
       if (this.editingCategoria) {

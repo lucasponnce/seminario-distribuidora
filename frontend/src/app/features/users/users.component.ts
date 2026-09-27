@@ -181,7 +181,11 @@ export class UsersComponent implements OnInit {
             );
           }
         )
-        .sort((a, b) => Number(b.activo) - Number(a.activo))
+        .sort(
+          (a, b) =>
+            Number(b.activo) - Number(a.activo) ||
+            `${a.nombre} ${a.apellido}`.localeCompare(`${b.nombre} ${b.apellido}`),
+        )
     );
   }
 

@@ -108,22 +108,6 @@ import { Proveedor, CondicionIvaProveedor } from '../../core/models/proveedor.mo
             </div>
           </div>
 
-          @if (proveedor) {
-          <div class="flex items-center gap-3">
-            <label class="relative inline-flex cursor-pointer items-center">
-              <input
-                type="checkbox"
-                formControlName="activo"
-                class="peer sr-only"
-              />
-              <div class="h-6 w-11 rounded-full bg-[#cfcfcf] transition peer-checked:bg-[#2e7d32]">
-                <div class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition peer-checked:translate-x-5"></div>
-              </div>
-            </label>
-            <span class="text-sm text-[#1b1b1b]">{{ form.get('activo')?.value ? 'Activo' : 'Inactivo' }}</span>
-          </div>
-        }
-
           @if (serverError || errorMessage) {
             <p class="text-sm text-[#ba1a1a]">{{ serverError || errorMessage }}</p>
           }
@@ -152,7 +136,7 @@ import { Proveedor, CondicionIvaProveedor } from '../../core/models/proveedor.mo
 export class ProviderFormComponent implements OnChanges {
   @Input() proveedor: Proveedor | null = null;
   @Input() serverError: string | null = null;
-  @Output() save = new EventEmitter<Omit<Proveedor, 'idProveedor'>>();
+  @Output() save = new EventEmitter<Omit<Proveedor, 'idProveedor' | 'activo'>>();
   @Output() cancel = new EventEmitter<void>();
 
   readonly condicionIvaOptions: CondicionIvaProveedor[] = [
@@ -172,7 +156,6 @@ export class ProviderFormComponent implements OnChanges {
       email: ['', [Validators.maxLength(100), Validators.email]],
       telefono: ['', [Validators.maxLength(20)]],
       direccion: ['', [Validators.maxLength(200)]],
-      activo: [true],
     });
   }
 
@@ -185,7 +168,6 @@ export class ProviderFormComponent implements OnChanges {
         email: this.proveedor.email ?? '',
         telefono: this.proveedor.telefono ?? '',
         direccion: this.proveedor.direccion ?? '',
-        activo: this.proveedor.activo,
       });
     }
   }
@@ -210,7 +192,6 @@ export class ProviderFormComponent implements OnChanges {
       email: value.email?.trim() || null,
       telefono: value.telefono?.trim() || null,
       direccion: value.direccion?.trim() || null,
-      activo: this.proveedor ? value.activo : true,
     });
   }
 
