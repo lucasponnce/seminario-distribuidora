@@ -1,4 +1,4 @@
-import { IsInt, IsNotEmpty, IsNumber, Min } from 'class-validator';
+import { IsDateString, IsInt, IsNotEmpty, IsNumber, IsString, MaxLength, Min } from 'class-validator';
 
 export class CreatePurchaseDetailDto {
     @IsInt()
@@ -14,4 +14,14 @@ export class CreatePurchaseDetailDto {
     @Min(0)
     @IsNotEmpty()
     precioCosto!: number;
+
+    // La compra define en qué lote entra la mercadería (RN-09 / RN-10 / RN-12)
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(50)
+    numeroLote!: string;
+
+    @IsDateString()
+    @IsNotEmpty()
+    fechaVencimiento!: string;
 }

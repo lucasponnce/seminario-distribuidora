@@ -13,6 +13,66 @@ try {
 
 const SEED_FILE = path.join(__dirname, 'seed.sql');
 
+/**
+ * El Excel del cliente tiene datos que contradicen las reglas de negocio.
+ * Acá se deja consistente sin tocar seed.sql, que queda con el dato crudo
+ * para comparar. Corre dentro de la misma transacción de la carga.
+ *
+ * Los descuentos del Excel no se conservan: no hay columna para guardarlos y
+ * los descuentos no están en el alcance del sistema.
+ */
+function normalizarReglasDeNegocio(client) {
+  return client.query(`
+    -- RN-11 / RFQ-23: los egresos por Venta venían etiquetados como AJUSTE.
+    -- Los ajustes de verdad no llevan referencia; las ventas sí.
+    UPDATE "MovimientoStock"
+       SET tipo_operacion = 'VENTA'
+     WHERE tipo_operacion = 'AJUSTE'
+       AND motivo LIKE 'Egreso por Venta #%'
+       AND EXISTS (SELECT 1 FROM "Venta" v
+                    WHERE v.id_venta = "MovimientoStock".referencia_id);
+
+    -- RN-09: el stock actual es la suma de las cantidades de los lotes activos.
+    -- La diferencia entre el stock que trae el Excel y el que dicen los lotes se
+    -- registra como un ajuste, con motivo (RN-05) y sin referencia (RN-11). Así la
+    -- cadena de movimientos sigue cuadrando con el stock (RN-06) y queda auditing
+    -- de por qué cambió cada cantidad. Va antes del UPDATE porque lee el valor viejo.
+    INSERT INTO "MovimientoStock"
+      (id_producto, id_usuario, fecha_hora, tipo_operacion, cantidad,
+       stock_anterior, stock_nuevo, motivo, referencia_id)
+    SELECT p.id_producto, u.id_usuario, now(), 'AJUSTE',
+           t.total - p.stock_actual, p.stock_actual, t.total,
+           'Regularización de stock según el detalle de lotes', NULL
+      FROM "Producto" p
+      JOIN (SELECT id_producto, SUM(cantidad) AS total
+              FROM "Lote" WHERE activo GROUP BY id_producto) t
+        ON t.id_producto = p.id_producto
+      CROSS JOIN (SELECT id_usuario FROM "Usuario"
+                   WHERE rol = 'ENCARGADO_STOCK' AND activo
+                   ORDER BY id_usuario LIMIT 1) u
+     WHERE p.stock_actual <> t.total;
+
+    -- RN-09: recién ahora se puede llevar el stock al total de los lotes.
+    -- Solo productos que ya tienen lotes: si el Excel viniera sin esa hoja, no
+    -- se pone en cero un producto que sí tiene mercadería.
+    UPDATE "Producto" p
+       SET stock_actual = t.total
+      FROM (SELECT id_producto, SUM(cantidad) AS total
+              FROM "Lote" WHERE activo GROUP BY id_producto) t
+     WHERE p.id_producto = t.id_producto;
+
+    -- RFQ-14: la línea es cantidad x precio, y el total es el subtotal.
+    UPDATE "DetalleVenta"
+       SET subtotal_linea = round(cantidad * precio_unitario_historico, 2);
+
+    UPDATE "Venta" v
+       SET subtotal = t.total, total = t.total
+      FROM (SELECT id_venta, SUM(subtotal_linea) AS total
+              FROM "DetalleVenta" GROUP BY id_venta) t
+     WHERE v.id_venta = t.id_venta;
+  `);
+}
+
 function run() {
   const url = process.env.DATABASE_URL;
   if (!url) {
@@ -30,6 +90,7 @@ function run() {
       try {
         await client.query('BEGIN');
         await client.query(sql);
+        await normalizarReglasDeNegocio(client);
         const result = await client.query(
           `SELECT 'Categoria' AS tabla, count(*) AS filas FROM "Categoria"
            UNION ALL SELECT 'Producto', count(*) FROM "Producto"

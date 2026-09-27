@@ -208,6 +208,9 @@ model DetalleCompra {
   /// Precio al momento de la compra, nunca se modifica
   precioCostoHistorico Decimal @map("precio_costo_historico") @db.Decimal(10, 2)
   subtotalLinea        Decimal @map("subtotal_linea") @db.Decimal(12, 2)
+  /// Lote al que ingresa la mercadería de esta línea. NULL en compras anteriores a la rn-09
+  numeroLote           String?   @map("numero_lote") @db.VarChar(50)
+  fechaVencimiento     DateTime? @map("fecha_vencimiento") @db.Date
 
   // Relaciones
   compra   Compra   @relation(fields: [idCompra], references: [idCompra])
