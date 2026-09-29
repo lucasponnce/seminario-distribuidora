@@ -20,7 +20,10 @@ export class MailService {
   }
 
   async sendResetPasswordEmail(email: string, token: string): Promise<void> {
-    const link = `http://localhost:4200/reset-password?token=${token}`;
+    // El link tiene que apuntar a la ruta /reset-password del frontend, que es la que
+    // lee el token de la query string y muestra el formulario de nueva contraseña.
+    const frontendUrl = process.env.FRONTEND_URL ?? 'http://localhost:4200';
+    const link = `${frontendUrl}/reset-password?token=${token}`;
 
     await this.transporter.sendMail({
       from: process.env.SMTP_FROM ?? 'noreply@example.com',
