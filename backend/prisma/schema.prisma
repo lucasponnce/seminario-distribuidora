@@ -87,6 +87,10 @@ model Usuario {
   activo    Boolean  @default(true)
   fechaAlta DateTime @default(now()) @map("fecha_alta")
 
+  /// Token de recuperación de contraseña (RFQ 5)
+  resetPasswordToken   String?   @map("reset_password_token") @db.VarChar(100)
+  resetPasswordExpires DateTime? @map("reset_password_expires")
+
   // Relaciones
   compras                 Compra[]
   ventas                  Venta[]
