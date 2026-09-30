@@ -11,6 +11,18 @@ export const routes: Routes = [
     canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/login/login.component').then((m) => m.LoginComponent),
   },
+  // Flujo de recuperación de contraseña. Va FUERA del bloque con authGuard a propósito:
+  // quien olvidó la contraseña no tiene sesión, y con el token de la query string.
+  {
+    path: 'forgot-password',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/forgot-password/forgot-password.component').then((m) => m.ForgotPasswordComponent),
+  },
+  {
+    path: 'reset-password',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/reset-password/reset-password.component').then((m) => m.ResetPasswordComponent),
+  },
   {
     path: '',
     component: LayoutComponent,

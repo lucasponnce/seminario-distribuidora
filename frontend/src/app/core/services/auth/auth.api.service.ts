@@ -22,6 +22,19 @@ export interface RegisterApiPayload {
   rol: string;
 }
 
+export interface ForgotPasswordApiPayload {
+  email: string;
+}
+
+export interface ResetPasswordApiPayload {
+  token: string;
+  password: string;
+}
+
+export interface AuthMessageApiResponse {
+  message: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -35,5 +48,13 @@ export class AuthApiService {
 
   register(body: RegisterApiPayload): Observable<unknown> {
     return this.http.post(`${this.baseUrl}/register`, body);
+  }
+
+  forgotPassword(body: ForgotPasswordApiPayload): Observable<AuthMessageApiResponse> {
+    return this.http.post<AuthMessageApiResponse>(`${this.baseUrl}/forgot-password`, body);
+  }
+
+  resetPassword(body: ResetPasswordApiPayload): Observable<AuthMessageApiResponse> {
+    return this.http.post<AuthMessageApiResponse>(`${this.baseUrl}/reset-password`, body);
   }
 }
