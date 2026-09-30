@@ -67,7 +67,12 @@ export class SidebarComponent {
       roles: ['administrador', 'encargado_stock'],
     },
     { label: 'Ventas', path: '/ventas', icon: 'payments' },
-    { label: 'Compras', path: '/compras', icon: 'shopping_cart' },
+    {
+      label: 'Compras',
+      path: '/compras',
+      icon: 'shopping_cart',
+      roles: ['administrador', 'encargado_stock'],
+    },
     { label: 'Reportes', path: '/reportes', icon: 'bar_chart' },
     { label: 'Proveedores', path: '/proveedores', icon: 'conveyor_belt' },
     { label: 'Clientes', path: '/clientes', icon: 'group' },
