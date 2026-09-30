@@ -24,7 +24,7 @@ import { AuthShellComponent } from '../auth-shell.component';
           </p>
           <a
             routerLink="/login"
-            class="flex w-full items-center justify-center rounded-full border border-outline-variant px-6 py-3 text-kiosk-action text-on-surface transition-all duration-200 hover:bg-surface-container"
+            class="flex w-full items-center justify-center rounded-full bg-primary px-6 py-3 text-kiosk-action !text-white transition-all duration-200 hover:bg-secondary"
           >
             Volver al inicio de sesión
           </a>

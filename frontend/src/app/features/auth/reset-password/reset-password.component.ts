@@ -43,7 +43,7 @@ function passwordsMatch(control: AbstractControl): ValidationErrors | null {
           </p>
           <a
             routerLink="/login"
-            class="flex w-full items-center justify-center rounded-full bg-primary px-6 py-4 text-kiosk-action text-on-primary transition-all duration-200 hover:bg-secondary"
+            class="flex w-full items-center justify-center rounded-full bg-primary px-6 py-4 text-kiosk-action !text-white transition-all duration-200 hover:bg-secondary"
           >
             Iniciar sesión
           </a>
@@ -52,9 +52,6 @@ function passwordsMatch(control: AbstractControl): ValidationErrors | null {
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
           <div class="text-center">
             <h2 class="text-h3 font-bold text-on-surface">Elegí tu nueva contraseña</h2>
-            <p class="mt-1 text-body-md text-on-surface-variant">
-              Mínimo {{ minLength }} caracteres.
-            </p>
           </div>
 
           <div>
