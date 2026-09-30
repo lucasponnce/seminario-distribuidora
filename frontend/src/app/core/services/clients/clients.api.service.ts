@@ -40,8 +40,4 @@ export class ClientsApiService {
   update(id: number, data: UpdateClientPayload): Observable<Cliente> {
     return this.http.patch<Cliente>(`${this.baseUrl}/${id}`, data);
   }
-
-  delete(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/${id}`);
-  }
 }

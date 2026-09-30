@@ -95,30 +95,6 @@ export class ClientsService {
       throw error;
     }
   }
-
-  // Eliminamos un cliente (borrado real con protección de integridad)
-  async remove(id: number) {
-    const cliente = await this.prisma.cliente.findUnique({
-      where: { idCliente: id },
-    });
-
-    if (!cliente) {
-      throw new NotFoundException(`Cliente con id ${id} no encontrado`);
-    }
-
-    try {
-      return await this.prisma.cliente.delete({
-        where: { idCliente: id },
-      });
-    } catch (error) {
-      if (esErrorDeRestriccionDePrisma(error)) {
-        throw new ConflictException(
-          'No se puede eliminar: el cliente tiene ventas asociadas.',
-        );
-      }
-      throw error;
-    }
-  }
 }
 
 function esErrorDuplicadoDePrisma(error: unknown): boolean {
@@ -127,14 +103,5 @@ function esErrorDuplicadoDePrisma(error: unknown): boolean {
     error !== null &&
     'code' in error &&
     (error as { code?: string }).code === 'P2002'
-  );
-}
-
-function esErrorDeRestriccionDePrisma(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: string }).code === 'P2003'
   );
 }

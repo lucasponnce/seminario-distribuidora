@@ -108,15 +108,6 @@ import { UserFormComponent, UserSubmitEvent } from './user-form.component';
                           {{ user.activo ? 'toggle_on' : 'toggle_off' }}
                         </span>
                       </button>
-                      @if (user.activo) {
-                        <button
-                          (click)="onDelete(user)"
-                          class="rounded p-1 text-[#4c4546] transition hover:bg-[#ffebee] hover:text-[#ba1a1a]"
-                          aria-label="Eliminar"
-                        >
-                          <span class="material-symbols-outlined text-[18px]">delete</span>
-                        </button>
-                      }
                     </div>
                   </td>
                 </tr>
@@ -243,21 +234,23 @@ export class UsersComponent implements OnInit {
   }
 
   toggleActivo(user: Usuario): void {
+    if (user.activo) {
+      const confirmacion = confirm(
+        `¿Está seguro de dar de baja al usuario "${user.username}"?`,
+      );
+      if (!confirmacion) return;
+    }
+
     this.usersApi
       .update(user.idUsuario, { activo: !user.activo })
-      .subscribe(() => this.loadUsers());
+      .subscribe({
+        next: () => this.loadUsers(),
+        error: (err) => this.alertarError(err, 'No se pudo actualizar el usuario.'),
+      });
   }
 
-  onDelete(user: Usuario): void {
-    if (confirm(`¿Está seguro de eliminar al usuario "${user.username}"?`)) {
-      this.usersApi.delete(user.idUsuario).subscribe({
-        next: () => this.loadUsers(),
-        error: (err) =>
-          alert(
-            (err as { error?: { message?: string } })?.error?.message ??
-              'No se pudo eliminar el usuario.',
-          ),
-      });
-    }
+  private alertarError(err: unknown, porDefecto: string): void {
+    const message = (err as { error?: { message?: string } })?.error?.message;
+    alert(message ?? porDefecto);
   }
 }

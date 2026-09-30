@@ -119,15 +119,6 @@ import { ProductFormComponent } from './product-form.component';
                           {{ prod.activo ? 'toggle_on' : 'toggle_off' }}
                         </span>
                       </button>
-                      @if (prod.activo) {
-                        <button
-                          (click)="onDelete(prod)"
-                          class="rounded p-1 text-[#4c4546] transition hover:bg-[#ffebee] hover:text-[#ba1a1a]"
-                          aria-label="Eliminar"
-                        >
-                          <span class="material-symbols-outlined text-[18px]">delete</span>
-                        </button>
-                      }
                     </div>
                   </td>
                 </tr>
@@ -257,21 +248,22 @@ export class ProductsComponent implements OnInit {
   }
 
   toggleActivo(prod: Producto): void {
+    if (prod.activo) {
+      const confirmacion = confirm(
+        `¿Está seguro de dar de baja el producto "${prod.descripcion ?? ''}"?`,
+      );
+      if (!confirmacion) return;
+    }
+
     this.productsApi
       .update(prod.idProducto, { activo: !prod.activo })
-      .subscribe(() => this.loadProducts());
-  }
-
-  onDelete(prod: Producto): void {
-    if (confirm(`¿Está seguro de eliminar el producto "${prod.descripcion ?? ''}"?`)) {
-      this.productsApi.delete(prod.idProducto).subscribe({
+      .subscribe({
         next: () => this.loadProducts(),
-        error: (err) =>
-          alert(
-            (err as { error?: { message?: string } })?.error?.message ??
-              'No se pudo eliminar el producto.',
-          ),
+        error: (err) => {
+          const message = (err as { error?: { message?: string } })?.error
+            ?.message;
+          alert(message ?? 'No se pudo actualizar el producto.');
+        },
       });
-    }
   }
 }

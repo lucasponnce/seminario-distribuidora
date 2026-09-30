@@ -112,15 +112,6 @@ import { ProviderFormComponent } from './provider-form.component';
                           {{ proveedor.activo ? 'toggle_on' : 'toggle_off' }}
                         </span>
                       </button>
-                      @if (proveedor.activo) {
-                        <button
-                          (click)="onDelete(proveedor)"
-                          class="rounded p-1 text-[#4c4546] transition hover:bg-[#ffebee] hover:text-[#ba1a1a]"
-                          aria-label="Eliminar"
-                        >
-                          <span class="material-symbols-outlined text-[18px]">delete</span>
-                        </button>
-                      }
                     </div>
                   </td>
                 </tr>
@@ -244,21 +235,22 @@ export class ProvidersComponent implements OnInit {
   }
 
   toggleActivo(proveedor: Proveedor): void {
+    if (proveedor.activo) {
+      const confirmacion = confirm(
+        `¿Está seguro de dar de baja el proveedor "${proveedor.razonSocial}"?`,
+      );
+      if (!confirmacion) return;
+    }
+
     this.providersApi
       .update(proveedor.idProveedor, { activo: !proveedor.activo })
-      .subscribe(() => this.loadProviders());
-  }
-
-  onDelete(proveedor: Proveedor): void {
-    if (confirm(`¿Está seguro de eliminar al proveedor "${proveedor.razonSocial}"?`)) {
-      this.providersApi.delete(proveedor.idProveedor).subscribe({
+      .subscribe({
         next: () => this.loadProviders(),
-        error: (err) =>
-          alert(
-            (err as { error?: { message?: string } })?.error?.message ??
-              'No se pudo eliminar el proveedor.',
-          ),
+        error: (err) => {
+          const message = (err as { error?: { message?: string } })?.error
+            ?.message;
+          alert(message ?? 'No se pudo actualizar el proveedor.');
+        },
       });
-    }
   }
 }

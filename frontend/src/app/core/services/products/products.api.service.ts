@@ -44,8 +44,4 @@ export class ProductsApiService {
   update(id: number, data: UpdateProductPayload): Observable<Producto> {
     return this.http.patch<Producto>(`${this.baseUrl}/${id}`, data);
   }
-
-  delete(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/${id}`);
-  }
 }

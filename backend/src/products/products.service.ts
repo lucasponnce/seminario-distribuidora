@@ -74,6 +74,16 @@ export class ProductsService {
       throw new NotFoundException(`Producto con id ${id} no encontrado`);
     }
 
+    // La baja es lógica: solo se valida cuando la intención explícita es pasar de
+    // activo a inactivo. Editar la descripción o los precios de un producto que
+    // todavía tiene stock en depósito no debe disparar este bloqueo.
+    const esBajaLogica = dto.activo === false && producto.activo === true;
+    if (esBajaLogica && producto.stockActual > 0) {
+      throw new ConflictException(
+        `No se puede dar de baja: el producto aún tiene ${producto.stockActual} unidades en depósito. Liquidalo, devolvelo o hacé un ajuste de stock antes de darlo de baja.`,
+      );
+    }
+
     if (dto.idCategoria) {
       const categoria = await this.prisma.categoria.findUnique({
         where: { idCategoria: dto.idCategoria },
@@ -100,30 +110,6 @@ export class ProductsService {
       if (esErrorDuplicadoDePrisma(error)) {
         throw new ConflictException(
           'El código interno o código de barras ya está en uso',
-        );
-      }
-      throw error;
-    }
-  }
-
-  // Eliminamos un producto (borrado real con protección de integridad)
-  async remove(id: number) {
-    const producto = await this.prisma.producto.findUnique({
-      where: { idProducto: id },
-    });
-
-    if (!producto) {
-      throw new NotFoundException(`Producto con id ${id} no encontrado`);
-    }
-
-    try {
-      return await this.prisma.producto.delete({
-        where: { idProducto: id },
-      });
-    } catch (error) {
-      if (esErrorDeRestriccionDePrisma(error)) {
-        throw new ConflictException(
-          'No se puede eliminar: el producto tiene registros asociados.',
         );
       }
       throw error;
@@ -163,15 +149,6 @@ export class ProductsService {
       );
     }
   }
-}
-
-function esErrorDeRestriccionDePrisma(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: string }).code === 'P2003'
-  );
 }
 
 function esErrorDuplicadoDePrisma(error: unknown): boolean {

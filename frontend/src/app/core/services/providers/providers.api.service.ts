@@ -38,8 +38,4 @@ export class ProvidersApiService {
   update(id: number, data: UpdateProviderPayload): Observable<Proveedor> {
     return this.http.patch<Proveedor>(`${this.baseUrl}/${id}`, data);
   }
-
-  delete(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/${id}`);
-  }
 }

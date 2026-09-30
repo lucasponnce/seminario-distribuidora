@@ -30,8 +30,4 @@ export class CategoriesApiService {
   update(id: number, data: UpdateCategoriaPayload): Observable<Categoria> {
     return this.http.patch<Categoria>(`${this.baseUrl}/${id}`, data);
   }
-
-  delete(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/${id}`);
-  }
 }

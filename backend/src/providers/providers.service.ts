@@ -95,30 +95,6 @@ export class ProvidersService {
       throw error;
     }
   }
-
-  // Eliminamos un proveedor (borrado real con protección de integridad)
-  async remove(id: number) {
-    const proveedor = await this.prisma.proveedor.findUnique({
-      where: { idProveedor: id },
-    });
-
-    if (!proveedor) {
-      throw new NotFoundException(`Proveedor con id ${id} no encontrado`);
-    }
-
-    try {
-      return await this.prisma.proveedor.delete({
-        where: { idProveedor: id },
-      });
-    } catch (error) {
-      if (esErrorDeRestriccionDePrisma(error)) {
-        throw new ConflictException(
-          'No se puede eliminar: el proveedor tiene compras asociadas.',
-        );
-      }
-      throw error;
-    }
-  }
 }
 
 function esErrorDuplicadoDePrisma(error: unknown): boolean {
@@ -127,14 +103,5 @@ function esErrorDuplicadoDePrisma(error: unknown): boolean {
     error !== null &&
     'code' in error &&
     (error as { code?: string }).code === 'P2002'
-  );
-}
-
-function esErrorDeRestriccionDePrisma(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: string }).code === 'P2003'
   );
 }

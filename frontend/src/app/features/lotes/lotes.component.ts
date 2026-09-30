@@ -122,15 +122,6 @@ import { LoteFormComponent } from './lote-form.component';
                             {{ lote.activo ? 'toggle_on' : 'toggle_off' }}
                           </span>
                         </button>
-                        @if (lote.activo) {
-                          <button
-                            (click)="onDelete(lote)"
-                            class="rounded p-1 text-[#4c4546] transition hover:bg-[#ffebee] hover:text-[#ba1a1a]"
-                            aria-label="Eliminar"
-                          >
-                            <span class="material-symbols-outlined text-[18px]">delete</span>
-                          </button>
-                        }
                       </div>
                     }
                   </td>
@@ -313,21 +304,22 @@ export class LotesComponent implements OnInit {
   }
 
   toggleActivo(lote: Lote): void {
+    if (lote.activo) {
+      const confirmacion = confirm(
+        `¿Está seguro de dar de baja el lote "${lote.numeroLote}"?`,
+      );
+      if (!confirmacion) return;
+    }
+
     this.lotesApi
       .update(lote.idLote, { activo: !lote.activo })
-      .subscribe(() => this.loadLotes());
-  }
-
-  onDelete(lote: Lote): void {
-    if (confirm(`¿Está seguro de eliminar el lote "${lote.numeroLote}"?`)) {
-      this.lotesApi.delete(lote.idLote).subscribe({
+      .subscribe({
         next: () => this.loadLotes(),
-        error: (err) =>
-          alert(
-            (err as { error?: { message?: string } })?.error?.message ??
-              'No se pudo eliminar el lote.',
-          ),
+        error: (err) => {
+          const message = (err as { error?: { message?: string } })?.error
+            ?.message;
+          alert(message ?? 'No se pudo actualizar el lote.');
+        },
       });
-    }
   }
 }

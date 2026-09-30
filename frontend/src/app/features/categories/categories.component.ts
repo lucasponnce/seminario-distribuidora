@@ -100,15 +100,6 @@ import { CategoryFormComponent } from './category-form.component';
                           {{ cat.activo ? 'toggle_on' : 'toggle_off' }}
                         </span>
                       </button>
-                      @if (cat.activo) {
-                        <button
-                          (click)="onDelete(cat)"
-                          class="rounded p-1 text-[#4c4546] transition hover:bg-[#ffebee] hover:text-[#ba1a1a]"
-                          aria-label="Eliminar"
-                        >
-                          <span class="material-symbols-outlined text-[18px]">delete</span>
-                        </button>
-                      }
                     </div>
                   </td>
                 </tr>
@@ -223,21 +214,22 @@ export class CategoriesComponent implements OnInit {
   }
 
   toggleActivo(cat: Categoria): void {
+    if (cat.activo) {
+      const confirmacion = confirm(
+        `¿Está seguro de dar de baja la categoría "${cat.nombre}"?`,
+      );
+      if (!confirmacion) return;
+    }
+
     this.categoriesApi
       .update(cat.idCategoria, { activo: !cat.activo })
-      .subscribe(() => this.loadCategories());
-  }
-
-  onDelete(cat: Categoria): void {
-    if (confirm(`¿Está seguro de eliminar la categoría "${cat.nombre}"?`)) {
-      this.categoriesApi.delete(cat.idCategoria).subscribe({
+      .subscribe({
         next: () => this.loadCategories(),
-        error: (err) =>
-          alert(
-            (err as { error?: { message?: string } })?.error?.message ??
-              'No se pudo eliminar la categoría.',
-          ),
+        error: (err) => {
+          const message = (err as { error?: { message?: string } })?.error
+            ?.message;
+          alert(message ?? 'No se pudo actualizar la categoría.');
+        },
       });
-    }
   }
 }

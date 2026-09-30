@@ -4,6 +4,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { Rol } from '../generated/prisma/client';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import * as bcrypt from 'bcrypt';
@@ -98,7 +99,7 @@ export class UsersService {
   }
 
   // Actualizamos los datos de un usuario
-  async update(id: number, dto: UpdateUserDto) {
+  async update(id: number, dto: UpdateUserDto, idUsuarioActual?: number) {
     // Buscamos sin filtrar por activo para permitir reactivar usuarios dados de baja
     const usuario = await this.prisma.usuario.findUnique({
       where: { idUsuario: id },
@@ -106,6 +107,32 @@ export class UsersService {
 
     if (!usuario) {
       throw new NotFoundException(`Usuario con id ${id} no encontrado`);
+    }
+
+    // La baja es lógica: solo se valida cuando la intención explícita es pasar de
+    // activo a inactivo. Editar el email o el teléfono de un administrador no
+    // debe disparar estos bloqueos.
+    const esBajaLogica = dto.activo === false && usuario.activo === true;
+    if (esBajaLogica) {
+      // Un usuario no puede darse de baja a sí mismo
+      if (idUsuarioActual === id) {
+        throw new ConflictException(
+          'No podés desactivar tu propio usuario.',
+        );
+      }
+
+      // No se puede dejar el sistema sin ningún administrador activo
+      if (usuario.rol === Rol.ADMINISTRADOR) {
+        const administradoresActivos = await this.prisma.usuario.count({
+          where: { rol: Rol.ADMINISTRADOR, activo: true },
+        });
+
+        if (administradoresActivos <= 1) {
+          throw new ConflictException(
+            'No se puede desactivar: es el último administrador activo del sistema.',
+          );
+        }
+      }
     }
 
     // Si se cambia el email o el username, verificamos que no estén en uso por otro usuario
@@ -155,31 +182,6 @@ export class UsersService {
       throw error;
     }
   }
-
-  // Eliminamos un usuario por id (borrado real con protección de integridad)
-  async remove(id: number) {
-    // Verificamos que exista
-    const usuario = await this.prisma.usuario.findUnique({
-      where: { idUsuario: id },
-    });
-
-    if (!usuario) {
-      throw new NotFoundException(`Usuario con id ${id} no encontrado`);
-    }
-
-    try {
-      return await this.prisma.usuario.delete({
-        where: { idUsuario: id },
-      });
-    } catch (error) {
-      if (esErrorDeRestriccionDePrisma(error)) {
-        throw new ConflictException(
-          'No se puede eliminar: el usuario tiene registros asociados.',
-        );
-      }
-      throw error;
-    }
-  }
 }
 
 function esErrorDuplicadoDePrisma(error: unknown): boolean {
@@ -188,14 +190,5 @@ function esErrorDuplicadoDePrisma(error: unknown): boolean {
     error !== null &&
     'code' in error &&
     (error as { code?: string }).code === 'P2002'
-  );
-}
-
-function esErrorDeRestriccionDePrisma(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: string }).code === 'P2003'
   );
 }

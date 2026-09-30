@@ -27,8 +27,4 @@ export class LotesApiService {
   update(id: number, data: UpdateLotePayload): Observable<Lote> {
     return this.http.patch<Lote>(`${this.baseUrl}/${id}`, data);
   }
-
-  delete(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/${id}`);
-  }
 }

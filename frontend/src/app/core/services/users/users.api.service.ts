@@ -27,8 +27,4 @@ export class UsersApiService {
   update(id: number, data: UpdateUsuarioPayload): Observable<Usuario> {
     return this.http.patch<Usuario>(`${this.baseUrl}/${id}`, data);
   }
-
-  delete(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/${id}`);
-  }
 }

@@ -68,6 +68,19 @@ export class LotesService {
       throw new NotFoundException(`Lote con id ${id} no encontrado`);
     }
 
+    const esBajaLogica = dto.activo === false && lote.activo === true;
+    if (esBajaLogica && lote.cantidad > 0) {
+      const hoy = new Date();
+      hoy.setHours(23, 59, 59, 999);
+      const vencido = lote.fechaVencimiento < hoy;
+
+      if (!vencido) {
+        throw new ConflictException(
+          `No se puede dar de baja: el lote todavía tiene ${lote.cantidad} unidad(es) vigente(s) en depósito.`,
+        );
+      }
+    }
+
     if (dto.idProducto) {
       const producto = await this.prisma.producto.findUnique({
         where: { idProducto: dto.idProducto },
@@ -100,29 +113,6 @@ export class LotesService {
       if (esErrorDuplicadoDePrisma(error)) {
         throw new ConflictException(
           'El número de lote ya existe para este producto',
-        );
-      }
-      throw error;
-    }
-  }
-
-  async remove(id: number) {
-    const lote = await this.prisma.lote.findUnique({
-      where: { idLote: id },
-    });
-
-    if (!lote) {
-      throw new NotFoundException(`Lote con id ${id} no encontrado`);
-    }
-
-    try {
-      return await this.prisma.lote.delete({
-        where: { idLote: id },
-      });
-    } catch (error) {
-      if (esErrorDeRestriccionDePrisma(error)) {
-        throw new ConflictException(
-          'No se puede eliminar: el lote tiene ventas asociadas.',
         );
       }
       throw error;

@@ -68,6 +68,22 @@ export class CategoriesService {
       throw new NotFoundException(`Categoría con id ${id} no encontrada`);
     }
 
+    // La baja es lógica: solo se valida cuando la intención explícita es pasar de
+    // activa a inactiva. Editar otros campos de una categoría con productos activos
+    // no debe disparar este bloqueo.
+    const esBajaLogica = dto.activo === false && categoria.activo === true;
+    if (esBajaLogica) {
+      const productosActivos = await this.prisma.producto.count({
+        where: { idCategoria: id, activo: true },
+      });
+
+      if (productosActivos > 0) {
+        throw new ConflictException(
+          `No se puede dar de baja: la categoría tiene ${productosActivos} producto(s) activo(s) asociado(s).`,
+        );
+      }
+    }
+
     // Si se cambia el nombre, verificamos que no pertenezca a otra categoría
     if (dto.nombre) {
       const existe = await this.prisma.categoria.findFirst({
@@ -97,30 +113,6 @@ export class CategoriesService {
       throw error;
     }
   }
-
-  // Eliminamos una categoría específica (borrado real con protección de integridad)
-  async remove(id: number) {
-    const categoria = await this.prisma.categoria.findUnique({
-      where: { idCategoria: id },
-    });
-
-    if (!categoria) {
-      throw new NotFoundException(`Categoría con id ${id} no encontrada`);
-    }
-
-    try {
-      return await this.prisma.categoria.delete({
-        where: { idCategoria: id },
-      });
-    } catch (error) {
-      if (esErrorDeRestriccionDePrisma(error)) {
-        throw new ConflictException(
-          'No se puede eliminar: la categoría tiene registros asociados.',
-        );
-      }
-      throw error;
-    }
-  }
 }
 
 function esErrorDuplicadoDePrisma(error: unknown): boolean {
@@ -129,14 +121,5 @@ function esErrorDuplicadoDePrisma(error: unknown): boolean {
     error !== null &&
     'code' in error &&
     (error as { code?: string }).code === 'P2002'
-  );
-}
-
-function esErrorDeRestriccionDePrisma(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: string }).code === 'P2003'
   );
 }

@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -48,12 +47,5 @@ export class LotesController {
   @Patch(':id')
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateLoteDto) {
     return this.lotesService.update(id, dto);
-  }
-
-  @UseGuards(RolesGuard)
-  @Roles(Rol.ENCARGADO_STOCK)
-  @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.lotesService.remove(id);
   }
 }

@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -51,12 +50,5 @@ export class ProvidersController {
     @Body() dto: UpdateProviderDto,
   ) {
     return this.providersService.update(id, dto);
-  }
-
-  @UseGuards(RolesGuard)
-  @Roles(Rol.ADMINISTRADOR)
-  @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.providersService.remove(id);
   }
 }

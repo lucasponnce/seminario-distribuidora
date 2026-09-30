@@ -112,15 +112,6 @@ import { CustomerFormComponent } from './customer-form.component';
                           {{ cliente.activo ? 'toggle_on' : 'toggle_off' }}
                         </span>
                       </button>
-                      @if (cliente.activo) {
-                        <button
-                          (click)="onDelete(cliente)"
-                          class="rounded p-1 text-[#4c4546] transition hover:bg-[#ffebee] hover:text-[#ba1a1a]"
-                          aria-label="Eliminar"
-                        >
-                          <span class="material-symbols-outlined text-[18px]">delete</span>
-                        </button>
-                      }
                     </div>
                   </td>
                 </tr>
@@ -245,21 +236,22 @@ export class CustomersComponent implements OnInit {
   }
 
   toggleActivo(cliente: Cliente): void {
+    if (cliente.activo) {
+      const confirmacion = confirm(
+        `¿Está seguro de dar de baja al cliente "${cliente.razonSocial}"?`,
+      );
+      if (!confirmacion) return;
+    }
+
     this.clientsApi
       .update(cliente.idCliente, { activo: !cliente.activo })
-      .subscribe(() => this.loadClients());
-  }
-
-  onDelete(cliente: Cliente): void {
-    if (confirm(`¿Está seguro de eliminar al cliente "${cliente.razonSocial}"?`)) {
-      this.clientsApi.delete(cliente.idCliente).subscribe({
+      .subscribe({
         next: () => this.loadClients(),
-        error: (err) =>
-          alert(
-            (err as { error?: { message?: string } })?.error?.message ??
-              'No se pudo eliminar el cliente.',
-          ),
+        error: (err) => {
+          const message = (err as { error?: { message?: string } })?.error
+            ?.message;
+          alert(message ?? 'No se pudo actualizar el cliente.');
+        },
       });
-    }
   }
 }
