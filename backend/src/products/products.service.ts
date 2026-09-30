@@ -149,6 +149,26 @@ export class ProductsService {
       );
     }
   }
+
+  async findByBarcode(codigoBarras: string) {
+    const producto = await this.prisma.producto.findUnique({
+      where: {
+        codigoBarras: codigoBarras,
+        activo: true, // no hay que escanear productos inactivos
+      },
+      include: {
+        categoria: true,
+      },
+    });
+
+    if (!producto) {
+      throw new NotFoundException(
+        `No se encontró ningún producto activo con el código de barras: ${codigoBarras}`,
+      );
+    }
+
+    return producto;
+  }
 }
 
 function esErrorDuplicadoDePrisma(error: unknown): boolean {
