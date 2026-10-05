@@ -7,7 +7,7 @@ import { Component } from '@angular/core';
     <section class="mx-auto max-w-7xl space-y-6">
       <div class="mb-8 flex items-end justify-between">
         <div>
-          <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Dashboard</h2>
+          <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Panel principal</h2>
           <p class="mt-1 text-sm text-[#4c4546]">Resumen operativo.</p>
         </div>
       </div>

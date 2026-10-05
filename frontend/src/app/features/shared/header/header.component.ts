@@ -8,7 +8,7 @@ import { AuthService } from '../../../core/auth/auth.service';
   template: `
     <header class="fixed right-0 top-0 z-10 flex h-16 w-[calc(100%-260px)] items-center justify-between border-b border-outline-variant bg-background px-8">
       <div class="flex items-center gap-4">
-        <h1 class="text-h3 font-bold text-on-background">Consola de administración</h1>
+        <h1 class="text-h3 font-bold text-on-background">Sistema de Gestión</h1>
       </div>
 
       <div class="flex items-center gap-6">

@@ -56,7 +56,7 @@ export class SidebarComponent {
   private readonly router = inject(Router);
 
   private readonly navItems: NavItem[] = [
-    { label: 'Dashboard', path: '/dashboard', icon: 'dashboard' },
+    { label: 'Panel principal', path: '/dashboard', icon: 'dashboard' },
     { label: 'Inventario', path: '/inventario', icon: 'inventory_2' },
     { label: 'Categorías', path: '/categorias', icon: 'category' },
     { label: 'Productos', path: '/productos', icon: 'wine_bar' },
