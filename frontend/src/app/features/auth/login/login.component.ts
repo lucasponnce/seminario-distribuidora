@@ -36,17 +36,9 @@ import { AuthShellComponent } from '../auth-shell.component';
         </div>
 
         <div>
-          <div class="mb-2 flex items-baseline justify-between gap-2">
-            <label for="password" class="block text-label-caps font-bold uppercase tracking-wider text-primary">
-              Contraseña
-            </label>
-            <a
-              routerLink="/forgot-password"
-              class="text-sm font-medium text-secondary underline-offset-4 transition-colors duration-200 hover:text-primary hover:underline"
-            >
-              ¿Olvidaste tu contraseña?
-            </a>
-          </div>
+          <label for="password" class="mb-2 block text-label-caps font-bold uppercase tracking-wider text-primary">
+            Contraseña
+          </label>
           <div class="relative">
             <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">lock</span>
             <input
@@ -86,6 +78,13 @@ import { AuthShellComponent } from '../auth-shell.component';
         >
           {{ isSubmitting ? 'Ingresando...' : 'Iniciar sesión' }}
         </button>
+
+        <a
+          routerLink="/forgot-password"
+          class="block text-center text-sm font-medium text-secondary underline-offset-4 transition-colors duration-200 hover:text-primary hover:underline"
+        >
+          ¿Olvidaste tu contraseña?
+        </a>
       </form>
     </app-auth-shell>
   `,
