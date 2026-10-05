@@ -11,11 +11,6 @@ import { Component } from '@angular/core';
           <p class="mt-1 text-sm text-[#4c4546]">Registrar una nueva transacción y movimiento de inventario.</p>
         </div>
       </div>
-
-      <div class="rounded-xl border border-[#e2e2e2] bg-white p-10 text-center shadow-sm">
-        <p class="text-base font-semibold text-[#1b1b1b]">Módulo en construcción</p>
-        <p class="mt-1 text-sm text-[#4c4546]">Se cargará cuando estén disponibles los datos del backend.</p>
-      </div>
     </section>
   `,
 })
