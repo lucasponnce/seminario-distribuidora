@@ -4,6 +4,7 @@ import { NgClass } from '@angular/common';
 
 import { Compra, CreateCompraPayload } from '../../core/models/compra.model';
 import { PurchasesApiService } from '../../core/services/purchases/purchases.api.service';
+import { DialogService } from '../../core/services/dialog/dialog.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CurrencyArsPipe } from '../shared/pipes/currency-ars.pipe';
 import { PurchaseFormComponent } from './purchase-form.component';
@@ -208,6 +209,7 @@ import { PurchaseFormComponent } from './purchase-form.component';
 export class PurchasesComponent implements OnInit {
   private readonly purchasesApi = inject(PurchasesApiService);
   private readonly authService = inject(AuthService);
+  private readonly dialog = inject(DialogService);
 
   readonly isReadOnly = this.authService.getCurrentUser()?.role === 'administrador';
   readonly allCompras = signal<Compra[]>([]);
@@ -317,27 +319,38 @@ export class PurchasesComponent implements OnInit {
     });
   }
 
-  onConfirmar(compra: Compra): void {
-    if (confirm(`¿Confirmar la compra #${compra.idCompra}? Se ingresará el stock y los lotes.`)) {
-      this.purchasesApi.confirmar(compra.idCompra).subscribe({
-        next: () => this.loadCompras(),
-        error: (err) =>
-          alert(
-            (err as { error?: { message?: string } })?.error?.message ?? 'No se pudo confirmar la compra.',
-          ),
-      });
-    }
+  async onConfirmar(compra: Compra): Promise<void> {
+    const confirmado = await this.dialog.confirm({
+      title: 'Confirmar compra',
+      message: `¿Confirmar la compra #${compra.idCompra}? Se ingresará el stock y los lotes.`,
+      confirmText: 'Confirmar',
+    });
+    if (!confirmado) return;
+
+    this.purchasesApi.confirmar(compra.idCompra).subscribe({
+      next: () => this.loadCompras(),
+      error: (err) =>
+        alert(
+          (err as { error?: { message?: string } })?.error?.message ?? 'No se pudo confirmar la compra.',
+        ),
+    });
   }
 
-  onCancelar(compra: Compra): void {
-    if (confirm(`¿Cancelar la compra #${compra.idCompra}? Esta acción no se puede deshacer.`)) {
-      this.purchasesApi.cancelar(compra.idCompra).subscribe({
-        next: () => this.loadCompras(),
-        error: (err) =>
-          alert(
-            (err as { error?: { message?: string } })?.error?.message ?? 'No se pudo cancelar la compra.',
-          ),
-      });
-    }
+  async onCancelar(compra: Compra): Promise<void> {
+    const confirmado = await this.dialog.confirm({
+      title: 'Cancelar compra',
+      message: `¿Cancelar la compra #${compra.idCompra}? Esta acción no se puede deshacer.`,
+      confirmText: 'Cancelar compra',
+      tone: 'danger',
+    });
+    if (!confirmado) return;
+
+    this.purchasesApi.cancelar(compra.idCompra).subscribe({
+      next: () => this.loadCompras(),
+      error: (err) =>
+        alert(
+          (err as { error?: { message?: string } })?.error?.message ?? 'No se pudo cancelar la compra.',
+        ),
+    });
   }
 }

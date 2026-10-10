@@ -4,6 +4,7 @@ import { NgClass } from '@angular/common';
 
 import { Usuario, RolUsuario } from '../../core/models/usuario.model';
 import { UsersApiService } from '../../core/services/users/users.api.service';
+import { DialogService } from '../../core/services/dialog/dialog.service';
 import { UserFormComponent, UserSubmitEvent } from './user-form.component';
 
 @Component({
@@ -136,6 +137,7 @@ import { UserFormComponent, UserSubmitEvent } from './user-form.component';
 })
 export class UsersComponent implements OnInit {
   private readonly usersApi = inject(UsersApiService);
+  private readonly dialog = inject(DialogService);
 
   readonly allUsers = signal<Usuario[]>([]);
   readonly filteredUsers = signal<Usuario[]>([]);
@@ -233,12 +235,15 @@ export class UsersComponent implements OnInit {
     this.formError.set(message ?? 'No se pudo guardar el usuario.');
   }
 
-  toggleActivo(user: Usuario): void {
+  async toggleActivo(user: Usuario): Promise<void> {
     if (user.activo) {
-      const confirmacion = confirm(
-        `¿Está seguro de dar de baja al usuario "${user.username}"?`,
-      );
-      if (!confirmacion) return;
+      const confirmado = await this.dialog.confirm({
+        title: 'Dar de baja usuario',
+        message: `¿Está seguro de dar de baja al usuario "${user.username}"?`,
+        confirmText: 'Dar de baja',
+        tone: 'danger',
+      });
+      if (!confirmado) return;
     }
 
     this.usersApi

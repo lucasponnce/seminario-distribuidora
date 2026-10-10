@@ -4,6 +4,7 @@ import { NgClass } from '@angular/common';
 
 import { Proveedor, CondicionIvaProveedor } from '../../core/models/proveedor.model';
 import { ProvidersApiService } from '../../core/services/providers/providers.api.service';
+import { DialogService } from '../../core/services/dialog/dialog.service';
 import { ProviderFormComponent } from './provider-form.component';
 
 @Component({
@@ -140,6 +141,7 @@ import { ProviderFormComponent } from './provider-form.component';
 })
 export class ProvidersComponent implements OnInit {
   private readonly providersApi = inject(ProvidersApiService);
+  private readonly dialog = inject(DialogService);
 
   readonly allProviders = signal<Proveedor[]>([]);
   readonly filteredProviders = signal<Proveedor[]>([]);
@@ -234,12 +236,15 @@ export class ProvidersComponent implements OnInit {
     this.formError.set(message ?? 'No se pudo guardar el proveedor.');
   }
 
-  toggleActivo(proveedor: Proveedor): void {
+  async toggleActivo(proveedor: Proveedor): Promise<void> {
     if (proveedor.activo) {
-      const confirmacion = confirm(
-        `¿Está seguro de dar de baja el proveedor "${proveedor.razonSocial}"?`,
-      );
-      if (!confirmacion) return;
+      const confirmado = await this.dialog.confirm({
+        title: 'Dar de baja proveedor',
+        message: `¿Está seguro de dar de baja el proveedor "${proveedor.razonSocial}"?`,
+        confirmText: 'Dar de baja',
+        tone: 'danger',
+      });
+      if (!confirmado) return;
     }
 
     this.providersApi

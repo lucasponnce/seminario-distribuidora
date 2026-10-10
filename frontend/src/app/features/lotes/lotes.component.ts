@@ -4,6 +4,7 @@ import { NgClass } from '@angular/common';
 
 import { Lote } from '../../core/models/lote.model';
 import { LotesApiService } from '../../core/services/lotes/lotes.api.service';
+import { DialogService } from '../../core/services/dialog/dialog.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { LoteFormComponent } from './lote-form.component';
 
@@ -152,6 +153,7 @@ import { LoteFormComponent } from './lote-form.component';
 export class LotesComponent implements OnInit {
   private readonly lotesApi = inject(LotesApiService);
   private readonly authService = inject(AuthService);
+  private readonly dialog = inject(DialogService);
 
   readonly isReadOnly = this.authService.getCurrentUser()?.role === 'administrador';
   readonly allLotes = signal<Lote[]>([]);
@@ -303,12 +305,15 @@ export class LotesComponent implements OnInit {
     this.formError.set(message ?? 'No se pudo guardar el lote.');
   }
 
-  toggleActivo(lote: Lote): void {
+  async toggleActivo(lote: Lote): Promise<void> {
     if (lote.activo) {
-      const confirmacion = confirm(
-        `¿Está seguro de dar de baja el lote "${lote.numeroLote}"?`,
-      );
-      if (!confirmacion) return;
+      const confirmado = await this.dialog.confirm({
+        title: 'Dar de baja lote',
+        message: `¿Está seguro de dar de baja el lote "${lote.numeroLote}"?`,
+        confirmText: 'Dar de baja',
+        tone: 'danger',
+      });
+      if (!confirmado) return;
     }
 
     this.lotesApi

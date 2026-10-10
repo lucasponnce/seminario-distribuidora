@@ -4,6 +4,7 @@ import { NgClass } from '@angular/common';
 
 import { Cliente, CondicionIva } from '../../core/models/cliente.model';
 import { ClientsApiService } from '../../core/services/clients/clients.api.service';
+import { DialogService } from '../../core/services/dialog/dialog.service';
 import { CustomerFormComponent } from './customer-form.component';
 
 @Component({
@@ -140,6 +141,7 @@ import { CustomerFormComponent } from './customer-form.component';
 })
 export class CustomersComponent implements OnInit {
   private readonly clientsApi = inject(ClientsApiService);
+  private readonly dialog = inject(DialogService);
 
   readonly allClients = signal<Cliente[]>([]);
   readonly filteredClients = signal<Cliente[]>([]);
@@ -235,12 +237,15 @@ export class CustomersComponent implements OnInit {
     this.formError.set(message ?? 'No se pudo guardar el cliente.');
   }
 
-  toggleActivo(cliente: Cliente): void {
+  async toggleActivo(cliente: Cliente): Promise<void> {
     if (cliente.activo) {
-      const confirmacion = confirm(
-        `¿Está seguro de dar de baja al cliente "${cliente.razonSocial}"?`,
-      );
-      if (!confirmacion) return;
+      const confirmado = await this.dialog.confirm({
+        title: 'Dar de baja cliente',
+        message: `¿Está seguro de dar de baja al cliente "${cliente.razonSocial}"?`,
+        confirmText: 'Dar de baja',
+        tone: 'danger',
+      });
+      if (!confirmado) return;
     }
 
     this.clientsApi

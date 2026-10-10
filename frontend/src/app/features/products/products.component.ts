@@ -6,6 +6,7 @@ import { Producto } from '../../core/models/producto.model';
 import { Categoria } from '../../core/models/categoria.model';
 import { ProductsApiService } from '../../core/services/products/products.api.service';
 import { CategoriesApiService } from '../../core/services/categories/categories.api.service';
+import { DialogService } from '../../core/services/dialog/dialog.service';
 import { ProductFormComponent } from './product-form.component';
 
 @Component({
@@ -148,6 +149,7 @@ import { ProductFormComponent } from './product-form.component';
 export class ProductsComponent implements OnInit {
   private readonly productsApi = inject(ProductsApiService);
   private readonly categoriesApi = inject(CategoriesApiService);
+  private readonly dialog = inject(DialogService);
 
   readonly allProducts = signal<Producto[]>([]);
   readonly filteredProducts = signal<Producto[]>([]);
@@ -247,12 +249,15 @@ export class ProductsComponent implements OnInit {
     this.formError.set(message ?? 'No se pudo guardar el producto.');
   }
 
-  toggleActivo(prod: Producto): void {
+  async toggleActivo(prod: Producto): Promise<void> {
     if (prod.activo) {
-      const confirmacion = confirm(
-        `¿Está seguro de dar de baja el producto "${prod.descripcion ?? ''}"?`,
-      );
-      if (!confirmacion) return;
+      const confirmado = await this.dialog.confirm({
+        title: 'Dar de baja producto',
+        message: `¿Está seguro de dar de baja el producto "${prod.descripcion ?? ''}"?`,
+        confirmText: 'Dar de baja',
+        tone: 'danger',
+      });
+      if (!confirmado) return;
     }
 
     this.productsApi

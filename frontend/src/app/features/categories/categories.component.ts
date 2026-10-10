@@ -4,6 +4,7 @@ import { NgClass } from '@angular/common';
 
 import { Categoria } from '../../core/models/categoria.model';
 import { CategoriesApiService } from '../../core/services/categories/categories.api.service';
+import { DialogService } from '../../core/services/dialog/dialog.service';
 import { CategoryFormComponent } from './category-form.component';
 
 @Component({
@@ -128,6 +129,7 @@ import { CategoryFormComponent } from './category-form.component';
 })
 export class CategoriesComponent implements OnInit {
   private readonly categoriesApi = inject(CategoriesApiService);
+  private readonly dialog = inject(DialogService);
 
   readonly allCategories = signal<Categoria[]>([]);
   readonly filteredCategories = signal<Categoria[]>([]);
@@ -213,12 +215,15 @@ export class CategoriesComponent implements OnInit {
     this.formError.set(message ?? 'No se pudo guardar la categoría.');
   }
 
-  toggleActivo(cat: Categoria): void {
+  async toggleActivo(cat: Categoria): Promise<void> {
     if (cat.activo) {
-      const confirmacion = confirm(
-        `¿Está seguro de dar de baja la categoría "${cat.nombre}"?`,
-      );
-      if (!confirmacion) return;
+      const confirmado = await this.dialog.confirm({
+        title: 'Dar de baja categoría',
+        message: `¿Está seguro de dar de baja la categoría "${cat.nombre}"?`,
+        confirmText: 'Dar de baja',
+        tone: 'danger',
+      });
+      if (!confirmado) return;
     }
 
     this.categoriesApi
