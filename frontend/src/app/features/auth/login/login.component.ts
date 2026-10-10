@@ -6,9 +6,6 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { extractBackendErrorMessage } from '../../../core/services/auth/auth-error.util';
 import { AuthShellComponent } from '../auth-shell.component';
 
-/** Alineado al resto del sistema (alta de usuario y recuperación de contraseña). */
-const MIN_PASSWORD_LENGTH = 8;
-
 @Component({
   selector: 'app-login',
   standalone: true,
@@ -66,11 +63,6 @@ const MIN_PASSWORD_LENGTH = 8;
               La contraseña es requerida.
             </p>
           }
-          @if (loginForm.get('password')?.touched && loginForm.get('password')?.hasError('minlength')) {
-            <p class="mt-1 text-sm font-medium text-[#ba1a1a]" role="alert">
-              La contraseña debe tener al menos {{ minLength }} caracteres.
-            </p>
-          }
         </div>
 
         @if (errorMessage()) {
@@ -99,7 +91,6 @@ const MIN_PASSWORD_LENGTH = 8;
 })
 export class LoginComponent {
   readonly loginForm: FormGroup;
-  readonly minLength = MIN_PASSWORD_LENGTH;
   showPassword = false;
   isSubmitting = false;
   readonly errorMessage = signal('');
@@ -111,7 +102,7 @@ export class LoginComponent {
   ) {
     this.loginForm = this.fb.nonNullable.group({
       username: ['', [Validators.required]],
-      password: ['', [Validators.required, Validators.minLength(MIN_PASSWORD_LENGTH)]],
+      password: ['', [Validators.required]],
     });
   }
 
@@ -131,10 +122,6 @@ export class LoginComponent {
       next: () => this.router.navigateByUrl('/dashboard'),
       error: (err) => {
         this.isSubmitting = false;
-        if ((err as { status?: number })?.status === 429) {
-          this.errorMessage.set('Demasiados intentos. Intente más tarde.');
-          return;
-        }
         this.errorMessage.set(
           extractBackendErrorMessage(err, 'No se pudo iniciar sesión')
         );
