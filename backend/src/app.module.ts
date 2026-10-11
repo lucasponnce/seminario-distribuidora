@@ -10,6 +10,7 @@ import { ProvidersModule } from './providers/providers.module';
 import { LotesModule } from './lotes/lotes.module';
 import { PurchasesModule } from './purchases/purchases.module';
 import { SalesModule } from './sales/sales.module';
+import { StockModule } from './stock/stock.module';
 import { MailModule } from './mail/mail.module';
 
 @Module({
@@ -28,6 +29,7 @@ import { MailModule } from './mail/mail.module';
     LotesModule,
     PurchasesModule,
     SalesModule,
+    StockModule,
     MailModule,
   ],
 })
