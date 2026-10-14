@@ -16,10 +16,6 @@ export class PurchasesApiService {
     return this.http.get<Compra[]>(this.baseUrl);
   }
 
-  getById(id: number): Observable<Compra> {
-    return this.http.get<Compra>(`${this.baseUrl}/${id}`);
-  }
-
   create(data: CreateCompraPayload): Observable<Compra> {
     return this.http.post<Compra>(this.baseUrl, data);
   }

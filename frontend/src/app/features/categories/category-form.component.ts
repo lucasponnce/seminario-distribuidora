@@ -60,8 +60,8 @@ import { Categoria } from '../../core/models/categoria.model';
             </p>
           </div>
 
-          @if (serverError || errorMessage) {
-            <p class="text-sm text-[#ba1a1a]">{{ serverError || errorMessage }}</p>
+          @if (serverError) {
+            <p class="text-sm text-[#ba1a1a]">{{ serverError }}</p>
           }
 
           <div class="flex justify-end gap-3 pt-2">
@@ -92,7 +92,6 @@ export class CategoryFormComponent implements OnChanges {
   @Output() cancel = new EventEmitter<void>();
 
   form: FormGroup;
-  errorMessage = '';
 
   constructor(private readonly fb: FormBuilder) {
     this.form = this.fb.group({
@@ -112,7 +111,6 @@ export class CategoryFormComponent implements OnChanges {
 
   onSubmit(): void {
     if (this.form.invalid) return;
-    this.errorMessage = '';
     const value = this.form.getRawValue();
     this.save.emit({
       nombre: value.nombre.trim(),
@@ -122,9 +120,5 @@ export class CategoryFormComponent implements OnChanges {
 
   onCancel(): void {
     this.cancel.emit();
-  }
-
-  setError(msg: string): void {
-    this.errorMessage = msg;
   }
 }

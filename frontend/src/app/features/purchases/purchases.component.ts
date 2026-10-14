@@ -258,35 +258,28 @@ export class PurchasesComponent implements OnInit {
     return `${d}/${m}/${y} ${hora}`;
   }
 
+  private readonly estadoClassesMap: Record<string, string> = {
+    PENDIENTE: "bg-[#fff3e0] text-[#ef6c00]",
+    CONFIRMADA: "bg-[#e8f5e9] text-[#2e7d32]",
+    RECIBIDA: "bg-[#e3f2fd] text-[#1565c0]",
+    CANCELADA: "bg-[#ffebee] text-[#ba1a1a]",
+  };
+
+  private readonly estadoDotMap: Record<string, string> = {
+    PENDIENTE: "bg-[#ef6c00]",
+    CONFIRMADA: "bg-[#2e7d32]",
+    RECIBIDA: "bg-[#1565c0]",
+    CANCELADA: "bg-[#ba1a1a]",
+  };
+
   estadoClasses(estado: string): string {
-    switch (estado) {
-      case 'PENDIENTE':
-        return 'bg-[#fff3e0] text-[#ef6c00]';
-      case 'CONFIRMADA':
-        return 'bg-[#e8f5e9] text-[#2e7d32]';
-      case 'RECIBIDA':
-        return 'bg-[#e3f2fd] text-[#1565c0]';
-      case 'CANCELADA':
-        return 'bg-[#ffebee] text-[#ba1a1a]';
-      default:
-        return 'bg-[#f3f3f3] text-[#4c4546]';
-    }
+    return this.estadoClassesMap[estado] ?? "bg-[#f3f3f3] text-[#4c4546]";
   }
 
   estadoDot(estado: string): string {
-    switch (estado) {
-      case 'PENDIENTE':
-        return 'bg-[#ef6c00]';
-      case 'CONFIRMADA':
-        return 'bg-[#2e7d32]';
-      case 'RECIBIDA':
-        return 'bg-[#1565c0]';
-      case 'CANCELADA':
-        return 'bg-[#ba1a1a]';
-      default:
-        return 'bg-[#4c4546]';
-    }
+    return this.estadoDotMap[estado] ?? "bg-[#4c4546]";
   }
+
 
   openCreate(): void {
     this.showForm.set(true);

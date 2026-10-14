@@ -13,15 +13,6 @@ export interface LoginApiResponse {
   access_token: string;
 }
 
-export interface RegisterApiPayload {
-  nombre: string;
-  apellido: string;
-  email: string;
-  username: string;
-  password: string;
-  rol: string;
-}
-
 export interface ForgotPasswordApiPayload {
   email: string;
 }
@@ -44,10 +35,6 @@ export class AuthApiService {
 
   login(body: LoginApiRequest): Observable<LoginApiResponse> {
     return this.http.post<LoginApiResponse>(`${this.baseUrl}/login`, body);
-  }
-
-  register(body: RegisterApiPayload): Observable<unknown> {
-    return this.http.post(`${this.baseUrl}/register`, body);
   }
 
   forgotPassword(body: ForgotPasswordApiPayload): Observable<AuthMessageApiResponse> {

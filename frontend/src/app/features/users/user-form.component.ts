@@ -1,5 +1,5 @@
-import { Component, EventEmitter, Input, Output, OnChanges } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, EventEmitter, Input, Output, OnChanges } from "@angular/core";
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 
 import {
   CreateUsuarioPayload,
@@ -7,21 +7,21 @@ import {
   RolUsuario,
   UpdateUsuarioPayload,
   Usuario,
-} from '../../core/models/usuario.model';
+} from "../../core/models/usuario.model";
 
 export type UserSubmitEvent =
-  | { modo: 'crear'; data: CreateUsuarioPayload }
-  | { modo: 'editar'; data: UpdateUsuarioPayload };
+  | { modo: "crear"; data: CreateUsuarioPayload }
+  | { modo: "editar"; data: UpdateUsuarioPayload };
 
 @Component({
-  selector: 'app-user-form',
+  selector: "app-user-form",
   standalone: true,
   imports: [ReactiveFormsModule],
   template: `
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-lg">
         <h3 class="mb-6 text-xl font-semibold text-[#1b1b1b]">
-          {{ usuario ? 'Editar usuario' : 'Nuevo usuario' }}
+          {{ usuario ? "Editar usuario" : "Nuevo usuario" }}
         </h3>
 
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
@@ -131,8 +131,8 @@ export type UserSubmitEvent =
             </div>
           </div>
 
-          @if (serverError || errorMessage) {
-            <p class="text-sm text-[#ba1a1a]">{{ serverError || errorMessage }}</p>
+          @if (serverError) {
+            <p class="text-sm text-[#ba1a1a]">{{ serverError }}</p>
           }
 
           <div class="flex justify-end gap-3 pt-2">
@@ -148,7 +148,7 @@ export type UserSubmitEvent =
               [disabled]="form.invalid"
               class="rounded-lg bg-[#000000] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#303030] disabled:opacity-50"
             >
-              {{ usuario ? 'Guardar cambios' : 'Crear usuario' }}
+              {{ usuario ? "Guardar cambios" : "Crear usuario" }}
             </button>
           </div>
         </form>
@@ -165,16 +165,15 @@ export class UserFormComponent implements OnChanges {
   readonly rolOptions: RolUsuario[] = [...ROLES_USUARIO];
 
   form: FormGroup;
-  errorMessage = '';
 
   constructor(private readonly fb: FormBuilder) {
     this.form = this.fb.group({
-      nombre: ['', [Validators.required, Validators.maxLength(100)]],
-      apellido: ['', [Validators.required, Validators.maxLength(100)]],
-      username: ['', [Validators.required, Validators.maxLength(50)]],
-      email: ['', [Validators.required, Validators.maxLength(100), Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
-      rol: ['VENDEDOR', [Validators.required]],
+      nombre: ["", [Validators.required, Validators.maxLength(100)]],
+      apellido: ["", [Validators.required, Validators.maxLength(100)]],
+      username: ["", [Validators.required, Validators.maxLength(50)]],
+      email: ["", [Validators.required, Validators.maxLength(100), Validators.email]],
+      password: ["", [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
+      rol: ["VENDEDOR", [Validators.required]],
     });
   }
 
@@ -187,24 +186,23 @@ export class UserFormComponent implements OnChanges {
         email: this.usuario.email,
         rol: this.usuario.rol,
       });
-      this.form.get('password')?.clearValidators();
-      this.form.get('password')?.updateValueAndValidity();
+      this.form.get("password")?.clearValidators();
+      this.form.get("password")?.updateValueAndValidity();
     }
   }
 
   rolLabel(value: RolUsuario): string {
     const labels: Record<RolUsuario, string> = {
-      ADMINISTRADOR: 'Administrador',
-      VENDEDOR: 'Vendedor',
-      ENCARGADO_STOCK: 'Encargado de Stock',
-      ENCARGADO_DEVOLUCION: 'Encargado de Devoluciones',
+      ADMINISTRADOR: "Administrador",
+      VENDEDOR: "Vendedor",
+      ENCARGADO_STOCK: "Encargado de Stock",
+      ENCARGADO_DEVOLUCION: "Encargado de Devoluciones",
     };
     return labels[value];
   }
 
   onSubmit(): void {
     if (this.form.invalid) return;
-    this.errorMessage = '';
     const value = this.form.getRawValue();
     const base = {
       nombre: value.nombre.trim(),
@@ -214,17 +212,13 @@ export class UserFormComponent implements OnChanges {
       rol: value.rol as RolUsuario,
     };
     if (this.usuario) {
-      this.save.emit({ modo: 'editar', data: { ...base } });
+      this.save.emit({ modo: "editar", data: { ...base } });
     } else {
-      this.save.emit({ modo: 'crear', data: { ...base, password: value.password } });
+      this.save.emit({ modo: "crear", data: { ...base, password: value.password } });
     }
   }
 
   onCancel(): void {
     this.cancel.emit();
-  }
-
-  setError(msg: string): void {
-    this.errorMessage = msg;
   }
 }

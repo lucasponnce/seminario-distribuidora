@@ -1,7 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-
 import { environment } from '../../../environments/environments';
 import { CondicionIvaProveedor, Proveedor } from '../../models/proveedor.model';
 
@@ -25,10 +24,6 @@ export class ProvidersApiService {
 
   getAll(): Observable<Proveedor[]> {
     return this.http.get<Proveedor[]>(this.baseUrl);
-  }
-
-  getById(id: number): Observable<Proveedor> {
-    return this.http.get<Proveedor>(`${this.baseUrl}/${id}`);
   }
 
   create(data: CreateProviderPayload): Observable<Proveedor> {

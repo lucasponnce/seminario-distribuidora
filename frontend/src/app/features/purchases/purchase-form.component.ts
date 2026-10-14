@@ -1,15 +1,15 @@
-import { Component, EventEmitter, Output, inject, signal } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, EventEmitter, Output, inject, signal } from "@angular/core";
+import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 
-import { Producto } from '../../core/models/producto.model';
-import { Proveedor } from '../../core/models/proveedor.model';
-import { CreateCompraPayload, TIPOS_COMPROBANTE_COMPRA } from '../../core/models/compra.model';
-import { ProductsApiService } from '../../core/services/products/products.api.service';
-import { ProvidersApiService } from '../../core/services/providers/providers.api.service';
-import { CurrencyArsPipe } from '../shared/pipes/currency-ars.pipe';
+import { Producto } from "../../core/models/producto.model";
+import { Proveedor } from "../../core/models/proveedor.model";
+import { CreateCompraPayload, TIPOS_COMPROBANTE_COMPRA } from "../../core/models/compra.model";
+import { ProductsApiService } from "../../core/services/products/products.api.service";
+import { ProvidersApiService } from "../../core/services/providers/providers.api.service";
+import { CurrencyArsPipe } from "../shared/pipes/currency-ars.pipe";
 
 @Component({
-  selector: 'app-purchase-form',
+  selector: "app-purchase-form",
   standalone: true,
   imports: [ReactiveFormsModule, CurrencyArsPipe],
   template: `
@@ -132,7 +132,6 @@ import { CurrencyArsPipe } from '../shared/pipes/currency-ars.pipe';
                           type="number"
                           formControlName="cantidad"
                           min="1"
-                          step="1"
                           class="w-20 rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-2 py-2 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
                         />
                       </td>
@@ -141,8 +140,7 @@ import { CurrencyArsPipe } from '../shared/pipes/currency-ars.pipe';
                           type="number"
                           formControlName="precioCosto"
                           min="0"
-                          step="0.01"
-                          class="w-28 rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-2 py-2 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+                          class="w-24 rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-2 py-2 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
                         />
                       </td>
                       <td class="px-3 py-2">
@@ -157,20 +155,20 @@ import { CurrencyArsPipe } from '../shared/pipes/currency-ars.pipe';
                         <input
                           type="date"
                           formControlName="fechaVencimiento"
-                          class="w-36 rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-2 py-2 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+                          class="rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-2 py-2 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
                         />
                       </td>
-                      <td class="px-3 py-2 text-right font-semibold" [class.text-[#4c4546]]="!subtotalLinea($index)">
+                      <td class="px-3 py-2 font-semibold">
                         {{ subtotalLinea($index) | currencyArs }}
                       </td>
                       <td class="px-3 py-2 text-center">
                         <button
                           type="button"
                           (click)="quitarLinea($index)"
-                          class="rounded p-1 text-[#4c4546] transition hover:bg-[#ffebee] hover:text-[#ba1a1a]"
-                          aria-label="Quitar producto"
+                          class="rounded p-1 text-[#ba1a1a] transition hover:bg-[#ffebee]"
+                          aria-label="Quitar línea"
                         >
-                          <span class="material-symbols-outlined text-[18px]">delete</span>
+                          <span class="material-symbols-outlined text-sm">delete</span>
                         </button>
                       </td>
                     </tr>
@@ -179,15 +177,11 @@ import { CurrencyArsPipe } from '../shared/pipes/currency-ars.pipe';
               </table>
             </div>
 
-            <div class="mt-4 flex items-center justify-between border-t border-[#e2e2e2] pt-4">
-              <p class="text-sm text-[#4c4546]">
-                @if (lineas.length === 0) {
-                  Agregá al menos un producto.
-                }
-              </p>
-              <p class="text-base font-semibold text-[#1b1b1b]">
-                Total estimado: <span class="text-[#000000]">{{ total | currencyArs }}</span>
-              </p>
+            <div class="mt-4 flex justify-end">
+              <div class="rounded-lg bg-[#f3f3f3] px-4 py-2 text-right">
+                <span class="text-xs uppercase tracking-[0.05em] text-[#4c4546]">Total estimado: </span>
+                <span class="text-lg font-bold text-[#1b1b1b]">{{ total | currencyArs }}</span>
+              </div>
             </div>
           </div>
 
@@ -208,7 +202,7 @@ import { CurrencyArsPipe } from '../shared/pipes/currency-ars.pipe';
               [disabled]="form.invalid || isSaving"
               class="rounded-lg bg-[#000000] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#303030] disabled:opacity-50"
             >
-              {{ isSaving ? 'Guardando...' : 'Registrar compra' }}
+              {{ isSaving ? "Guardando..." : "Registrar compra" }}
             </button>
           </div>
         </form>
@@ -219,13 +213,12 @@ import { CurrencyArsPipe } from '../shared/pipes/currency-ars.pipe';
 export class PurchaseFormComponent {
   @Output() save = new EventEmitter<CreateCompraPayload>();
   @Output() cancel = new EventEmitter<void>();
-  @Output() registroOk = new EventEmitter<void>();
 
   readonly tiposComprobante = TIPOS_COMPROBANTE_COMPRA;
 
   form: FormGroup;
   isSaving = false;
-  errorMessage = '';
+  errorMessage = "";
 
   proveedores = signal<Proveedor[]>([]);
   productos = signal<Producto[]>([]);
@@ -236,10 +229,10 @@ export class PurchaseFormComponent {
 
   constructor() {
     this.form = this.fb.group({
-      idProveedor: ['' as number | '', [Validators.required]],
-      tipoComprobante: ['' as string, [Validators.required]],
-      numeroComprobante: [''],
-      fechaHora: [''],
+      idProveedor: ["" as number | "", [Validators.required]],
+      tipoComprobante: ["" as string, [Validators.required]],
+      numeroComprobante: [""],
+      fechaHora: [""],
       detalles: this.fb.array([]),
     });
 
@@ -255,17 +248,17 @@ export class PurchaseFormComponent {
   }
 
   get lineas(): FormArray {
-    return this.form.get('detalles') as FormArray;
+    return this.form.get("detalles") as FormArray;
   }
 
   agregarLinea(): void {
     this.lineas.push(
       this.fb.group({
-        idProducto: ['' as number | '', [Validators.required]],
+        idProducto: ["" as number | "", [Validators.required]],
         cantidad: [1, [Validators.required, Validators.min(1)]],
         precioCosto: [0, [Validators.required, Validators.min(0)]],
-        numeroLote: ['', [Validators.required, Validators.maxLength(50)]],
-        fechaVencimiento: ['', [Validators.required]],
+        numeroLote: ["", [Validators.required, Validators.maxLength(50)]],
+        fechaVencimiento: ["", [Validators.required]],
       }),
     );
   }
@@ -280,8 +273,8 @@ export class PurchaseFormComponent {
 
   subtotalLinea(index: number): number {
     const linea = this.lineas.at(index);
-    const cantidad = Number(linea.get('cantidad')?.value ?? 0);
-    const precio = Number(linea.get('precioCosto')?.value ?? 0);
+    const cantidad = Number(linea.get("cantidad")?.value ?? 0);
+    const precio = Number(linea.get("precioCosto")?.value ?? 0);
     return cantidad * precio;
   }
 
@@ -289,18 +282,14 @@ export class PurchaseFormComponent {
     return this.lineas.controls.reduce((acc, _, i) => acc + this.subtotalLinea(i), 0);
   }
 
-  get isValid(): boolean {
-    return this.form.valid && this.lineas.controls.every((l) => l.valid);
-  }
-
   onSubmit(): void {
-    if (!this.isValid) {
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
     this.isSaving = true;
-    this.errorMessage = '';
+    this.errorMessage = "";
     const v = this.form.getRawValue();
 
     this.save.emit({
@@ -309,11 +298,11 @@ export class PurchaseFormComponent {
       numeroComprobante: v.numeroComprobante?.trim() || undefined,
       fechaHora: v.fechaHora ? new Date(v.fechaHora).toISOString() : undefined,
       detalles: v.detalles.map((d: Record<string, number | string>) => ({
-        idProducto: Number(d['idProducto']),
-        cantidad: Number(d['cantidad']),
-        precioCosto: Number(d['precioCosto']),
-        numeroLote: String(d['numeroLote']).trim().toUpperCase(),
-        fechaVencimiento: String(d['fechaVencimiento']),
+        idProducto: Number(d["idProducto"]),
+        cantidad: Number(d["cantidad"]),
+        precioCosto: Number(d["precioCosto"]),
+        numeroLote: String(d["numeroLote"]).trim().toUpperCase(),
+        fechaVencimiento: String(d["fechaVencimiento"]),
       })),
     });
   }
@@ -323,7 +312,7 @@ export class PurchaseFormComponent {
   }
 
   setError(message: string | null): void {
-    this.errorMessage = message ?? '';
+    this.errorMessage = message ?? "";
   }
 
   onCancel(): void {

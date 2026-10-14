@@ -108,8 +108,8 @@ import { Proveedor, CondicionIvaProveedor } from '../../core/models/proveedor.mo
             </div>
           </div>
 
-          @if (serverError || errorMessage) {
-            <p class="text-sm text-[#ba1a1a]">{{ serverError || errorMessage }}</p>
+          @if (serverError) {
+            <p class="text-sm text-[#ba1a1a]">{{ serverError }}</p>
           }
 
           <div class="flex justify-end gap-3 pt-2">
@@ -136,23 +136,22 @@ import { Proveedor, CondicionIvaProveedor } from '../../core/models/proveedor.mo
 export class ProviderFormComponent implements OnChanges {
   @Input() proveedor: Proveedor | null = null;
   @Input() serverError: string | null = null;
-  @Output() save = new EventEmitter<Omit<Proveedor, 'idProveedor' | 'activo'>>();
+  @Output() save = new EventEmitter<Omit<Proveedor, "idProveedor" | "activo">>();
   @Output() cancel = new EventEmitter<void>();
 
   readonly condicionIvaOptions: CondicionIvaProveedor[] = [
-    'RESPONSABLE_INSCRIPTO',
-    'MONOTRIBUTISTA',
-    'EXENTO',
+    "RESPONSABLE_INSCRIPTO",
+    "MONOTRIBUTISTA",
+    "EXENTO",
   ];
 
   form: FormGroup;
-  errorMessage = '';
 
   constructor(private readonly fb: FormBuilder) {
     this.form = this.fb.group({
       razonSocial: ['', [Validators.required, Validators.maxLength(150)]],
       cuit: ['', [Validators.required, Validators.pattern(/^\d{11}$/)]],
-      condicionIva: ['RESPONSABLE_INSCRIPTO', [Validators.required]],
+      condicionIva: ["RESPONSABLE_INSCRIPTO", [Validators.required]],
       email: ['', [Validators.maxLength(100), Validators.email]],
       telefono: ['', [Validators.maxLength(20)]],
       direccion: ['', [Validators.maxLength(200)]],
@@ -174,16 +173,15 @@ export class ProviderFormComponent implements OnChanges {
 
   condicionIvaLabel(value: CondicionIvaProveedor): string {
     const labels: Record<CondicionIvaProveedor, string> = {
-      RESPONSABLE_INSCRIPTO: 'Responsable Inscripto',
-      MONOTRIBUTISTA: 'Monotributista',
-      EXENTO: 'Exento',
+      RESPONSABLE_INSCRIPTO: "Responsable Inscripto",
+      MONOTRIBUTISTA: "Monotributista",
+      EXENTO: "Exento",
     };
     return labels[value];
   }
 
   onSubmit(): void {
     if (this.form.invalid) return;
-    this.errorMessage = '';
     const value = this.form.getRawValue();
     this.save.emit({
       razonSocial: value.razonSocial.trim(),
@@ -197,9 +195,5 @@ export class ProviderFormComponent implements OnChanges {
 
   onCancel(): void {
     this.cancel.emit();
-  }
-
-  setError(msg: string): void {
-    this.errorMessage = msg;
   }
 }

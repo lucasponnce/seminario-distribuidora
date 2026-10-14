@@ -19,10 +19,6 @@ export class CategoriesApiService {
     return this.http.get<Categoria[]>(this.baseUrl);
   }
 
-  getById(id: number): Observable<Categoria> {
-    return this.http.get<Categoria>(`${this.baseUrl}/${id}`);
-  }
-
   create(data: CreateCategoriaPayload): Observable<Categoria> {
     return this.http.post<Categoria>(this.baseUrl, data);
   }

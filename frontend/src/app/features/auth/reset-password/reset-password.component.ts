@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal } from "@angular/core";
 import {
   AbstractControl,
   FormBuilder,
@@ -6,20 +6,19 @@ import {
   ReactiveFormsModule,
   ValidationErrors,
   Validators,
-} from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+} from "@angular/forms";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 
-import { AuthApiService } from '../../../core/services/auth/auth.api.service';
-import { extractBackendErrorMessage } from '../../../core/services/auth/auth-error.util';
-import { AuthShellComponent } from '../auth-shell.component';
+import { AuthApiService } from "../../../core/services/auth/auth.api.service";
+import { extractBackendErrorMessage } from "../../../core/services/auth/auth-error.util";
+import { AuthShellComponent } from "../auth-shell.component";
 
-/** El DTO del backend exige min 8 / max 72; los mismos límites van en el form. */
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 72;
 
 function passwordsMatch(control: AbstractControl): ValidationErrors | null {
-  const password = control.get('password')?.value as string | undefined;
-  const confirmPassword = control.get('confirmPassword')?.value as string | undefined;
+  const password = control.get("password")?.value as string | undefined;
+  const confirmPassword = control.get("confirmPassword")?.value as string | undefined;
 
   if (!password || !confirmPassword) {
     return null;
@@ -29,7 +28,7 @@ function passwordsMatch(control: AbstractControl): ValidationErrors | null {
 }
 
 @Component({
-  selector: 'app-reset-password',
+  selector: "app-reset-password",
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, AuthShellComponent],
   template: `
@@ -150,37 +149,34 @@ function passwordsMatch(control: AbstractControl): ValidationErrors | null {
   `,
 })
 export class ResetPasswordComponent {
-  readonly form: FormGroup;
-  readonly minLength = MIN_PASSWORD_LENGTH;
-
-  readonly isSubmitting = signal(false);
-  readonly done = signal(false);
-  readonly errorMessage = signal('');
-  readonly showPassword = signal(false);
-
   private readonly authApi = inject(AuthApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly fb = inject(FormBuilder);
+
+  readonly minLength = MIN_PASSWORD_LENGTH;
+  readonly isSubmitting = signal(false);
+  readonly done = signal(false);
+  readonly errorMessage = signal("");
+  readonly showPassword = signal(false);
 
   // El link del mail entra acá: /reset-password?token=<uuid>
-  private readonly token = this.route.snapshot.queryParamMap.get('token')?.trim() ?? '';
+  private readonly token = this.route.snapshot.queryParamMap.get("token")?.trim() ?? "";
 
-  constructor(fb: FormBuilder) {
-    this.form = fb.nonNullable.group(
-      {
-        password: [
-          '',
-          [
-            Validators.required,
-            Validators.minLength(MIN_PASSWORD_LENGTH),
-            Validators.maxLength(MAX_PASSWORD_LENGTH),
-          ],
+  readonly form: FormGroup = this.fb.nonNullable.group(
+    {
+      password: [
+        "",
+        [
+          Validators.required,
+          Validators.minLength(MIN_PASSWORD_LENGTH),
+          Validators.maxLength(MAX_PASSWORD_LENGTH),
         ],
-        confirmPassword: ['', [Validators.required]],
-      },
-      { validators: passwordsMatch }
-    );
-  }
+      ],
+      confirmPassword: ["", [Validators.required]],
+    },
+    { validators: passwordsMatch }
+  );
 
   hasToken(): boolean {
     return this.token.length > 0;
@@ -193,9 +189,9 @@ export class ResetPasswordComponent {
     }
 
     this.isSubmitting.set(true);
-    this.errorMessage.set('');
+    this.errorMessage.set("");
 
-    // `confirmPassword` es sólo de la UI: el backend sólo recibe `token` y `password`.
+    // confirmPassword es sólo de la UI: el backend sólo recibe token y password
     const { password } = this.form.getRawValue() as { password: string; confirmPassword: string };
 
     this.authApi.resetPassword({ token: this.token, password }).subscribe({
@@ -213,7 +209,7 @@ export class ResetPasswordComponent {
       error: (err) => {
         this.isSubmitting.set(false);
         this.errorMessage.set(
-          extractBackendErrorMessage(err, 'No se pudo actualizar la contraseña')
+          extractBackendErrorMessage(err, "No se pudo actualizar la contraseña")
         );
       },
     });

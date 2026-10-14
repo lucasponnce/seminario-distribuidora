@@ -1,13 +1,13 @@
-import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Component, inject, signal } from "@angular/core";
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
+import { RouterLink } from "@angular/router";
 
-import { AuthApiService } from '../../../core/services/auth/auth.api.service';
-import { extractBackendErrorMessage } from '../../../core/services/auth/auth-error.util';
-import { AuthShellComponent } from '../auth-shell.component';
+import { AuthApiService } from "../../../core/services/auth/auth.api.service";
+import { extractBackendErrorMessage } from "../../../core/services/auth/auth-error.util";
+import { AuthShellComponent } from "../auth-shell.component";
 
 @Component({
-  selector: 'app-forgot-password',
+  selector: "app-forgot-password",
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, AuthShellComponent],
   template: `
@@ -92,19 +92,17 @@ import { AuthShellComponent } from '../auth-shell.component';
   `,
 })
 export class ForgotPasswordComponent {
-  readonly form: FormGroup;
+  private readonly authApi = inject(AuthApiService);
+  private readonly fb = inject(FormBuilder);
+
+  readonly form: FormGroup = this.fb.nonNullable.group({
+    email: ["", [Validators.required, Validators.email]],
+  });
+
   readonly isSubmitting = signal(false);
   readonly sent = signal(false);
-  readonly successMessage = signal('');
-  readonly errorMessage = signal('');
-
-  private readonly authApi = inject(AuthApiService);
-
-  constructor(fb: FormBuilder) {
-    this.form = fb.nonNullable.group({
-      email: ['', [Validators.required, Validators.email]],
-    });
-  }
+  readonly successMessage = signal("");
+  readonly errorMessage = signal("");
 
   onSubmit(): void {
     if (this.form.invalid) {
@@ -113,20 +111,18 @@ export class ForgotPasswordComponent {
     }
 
     this.isSubmitting.set(true);
-    this.errorMessage.set('');
+    this.errorMessage.set("");
 
     this.authApi.forgotPassword(this.form.getRawValue()).subscribe({
       next: ({ message }) => {
         this.isSubmitting.set(false);
-        // Mostramos el mensaje que devuelve el backend, que es idéntico exista o no
-        // el email: no hay que distinguir los casos ni del lado del front.
         this.successMessage.set(message);
         this.sent.set(true);
       },
       error: (err) => {
         this.isSubmitting.set(false);
         this.errorMessage.set(
-          extractBackendErrorMessage(err, 'No se pudo enviar el email de recuperación')
+          extractBackendErrorMessage(err, "No se pudo enviar el email de recuperación")
         );
       },
     });

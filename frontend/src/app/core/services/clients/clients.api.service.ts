@@ -1,7 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-
 import { environment } from '../../../environments/environments';
 import { Cliente, CondicionIva } from '../../models/cliente.model';
 
@@ -27,10 +26,6 @@ export class ClientsApiService {
 
   getAll(): Observable<Cliente[]> {
     return this.http.get<Cliente[]>(this.baseUrl);
-  }
-
-  getById(id: number): Observable<Cliente> {
-    return this.http.get<Cliente>(`${this.baseUrl}/${id}`);
   }
 
   create(data: CreateClientPayload): Observable<Cliente> {

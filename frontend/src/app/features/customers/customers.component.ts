@@ -1,7 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgClass } from '@angular/common';
-
 import { Cliente, CondicionIva } from '../../core/models/cliente.model';
 import { ClientsApiService } from '../../core/services/clients/clients.api.service';
 import { DialogService } from '../../core/services/dialog/dialog.service';
@@ -19,7 +18,7 @@ import { CustomerFormComponent } from './customer-form.component';
           <p class="mt-1 text-sm text-[#4c4546]">Gestione compradores mayoristas y socios minoristas.</p>
         </div>
         <button
-          (click)="openCreate()"
+          (click)="openForm()"
           class="inline-flex items-center gap-2 rounded-lg bg-[#000000] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#303030]"
         >
           <span class="material-symbols-outlined text-sm">add</span>
@@ -96,7 +95,7 @@ import { CustomerFormComponent } from './customer-form.component';
                     <div class="flex items-center gap-1">
                       @if (cliente.activo) {
                         <button
-                          (click)="openEdit(cliente)"
+                          (click)="openForm(cliente)"
                           class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
                           aria-label="Editar"
                         >
@@ -146,7 +145,7 @@ export class CustomersComponent implements OnInit {
   readonly allClients = signal<Cliente[]>([]);
   readonly filteredClients = signal<Cliente[]>([]);
   searchTerm = '';
-  estadoFilter = 'todos';
+  estadoFilter = "todos";
   showForm = signal(false);
   editingCliente: Cliente | null = null;
   formError = signal<string | null>(null);
@@ -164,10 +163,10 @@ export class CustomersComponent implements OnInit {
 
   condicionIvaLabel(value: CondicionIva): string {
     const labels: Record<CondicionIva, string> = {
-      RESPONSABLE_INSCRIPTO: 'Resp. Inscripto',
-      MONOTRIBUTISTA: 'Monotributista',
-      EXENTO: 'Exento',
-      CONSUMIDOR_FINAL: 'Consumidor Final',
+      RESPONSABLE_INSCRIPTO: "Resp. Inscripto",
+      MONOTRIBUTISTA: "Monotributista",
+      EXENTO: "Exento",
+      CONSUMIDOR_FINAL: "Consumidor Final",
     };
     return labels[value];
   }
@@ -177,8 +176,8 @@ export class CustomersComponent implements OnInit {
     const estado = this.estadoFilter;
     this.filteredClients.set(this.allClients().filter(
       (c) => {
-        if (estado === 'activos' && !c.activo) return false;
-        if (estado === 'inactivos' && c.activo) return false;
+        if (estado === "activos" && !c.activo) return false;
+        if (estado === "inactivos" && c.activo) return false;
         return (
           c.razonSocial.toLowerCase().includes(term) ||
           c.cuit.toLowerCase().includes(term) ||
@@ -190,13 +189,7 @@ export class CustomersComponent implements OnInit {
     ));
   }
 
-  openCreate(): void {
-    this.editingCliente = null;
-    this.formError.set(null);
-    this.showForm.set(true);
-  }
-
-  openEdit(cliente: Cliente): void {
+  openForm(cliente: Cliente | null = null): void {
     this.editingCliente = cliente;
     this.formError.set(null);
     this.showForm.set(true);
@@ -207,56 +200,34 @@ export class CustomersComponent implements OnInit {
     this.editingCliente = null;
   }
 
-  onSave(data: Omit<Cliente, 'idCliente' | 'activo'>): void {
-    try {
-      if (this.editingCliente) {
-        this.clientsApi.update(this.editingCliente.idCliente, data).subscribe({
-          next: () => {
-            this.closeForm();
-            this.loadClients();
-          },
-          error: (err) => this.handleError(err),
-        });
-      } else {
-        this.clientsApi.create(data).subscribe({
-          next: () => {
-            this.closeForm();
-            this.loadClients();
-          },
-          error: (err) => this.handleError(err),
-        });
-      }
-    } catch (err: any) {
-      console.error(err.message);
-      this.formError.set('No se pudo guardar el cliente.');
-    }
-  }
+  onSave(data: Omit<Cliente, "idCliente" | "activo">): void {
+    const req$ = this.editingCliente
+      ? this.clientsApi.update(this.editingCliente.idCliente, data)
+      : this.clientsApi.create(data);
 
-  private handleError(err: unknown): void {
-    const message = (err as { error?: { message?: string } })?.error?.message;
-    this.formError.set(message ?? 'No se pudo guardar el cliente.');
+    req$.subscribe({
+      next: () => {
+        this.closeForm();
+        this.loadClients();
+      },
+      error: (err) => this.formError.set(err?.error?.message ?? "No se pudo guardar el cliente.")
+    });
   }
 
   async toggleActivo(cliente: Cliente): Promise<void> {
     if (cliente.activo) {
       const confirmado = await this.dialog.confirm({
-        title: 'Dar de baja cliente',
+        title: "Dar de baja cliente",
         message: `¿Está seguro de dar de baja al cliente "${cliente.razonSocial}"?`,
-        confirmText: 'Dar de baja',
-        tone: 'danger',
+        confirmText: "Dar de baja",
+        tone: "danger",
       });
       if (!confirmado) return;
     }
 
-    this.clientsApi
-      .update(cliente.idCliente, { activo: !cliente.activo })
-      .subscribe({
-        next: () => this.loadClients(),
-        error: (err) => {
-          const message = (err as { error?: { message?: string } })?.error
-            ?.message;
-          alert(message ?? 'No se pudo actualizar el cliente.');
-        },
-      });
+    this.clientsApi.update(cliente.idCliente, { activo: !cliente.activo }).subscribe({
+      next: () => this.loadClients(),
+      error: (err) => alert(err?.error?.message ?? "No se pudo actualizar el cliente.")
+    });
   }
 }

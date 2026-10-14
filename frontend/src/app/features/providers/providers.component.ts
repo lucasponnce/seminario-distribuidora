@@ -19,7 +19,7 @@ import { ProviderFormComponent } from './provider-form.component';
           <p class="mt-1 text-sm text-[#4c4546]">Gestione proveedores, cervecerías y distribuidores.</p>
         </div>
         <button
-          (click)="openCreate()"
+          (click)="openForm()"
           class="inline-flex items-center gap-2 rounded-lg bg-[#000000] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#303030]"
         >
           <span class="material-symbols-outlined text-sm">add</span>
@@ -96,7 +96,7 @@ import { ProviderFormComponent } from './provider-form.component';
                     <div class="flex items-center gap-1">
                       @if (proveedor.activo) {
                         <button
-                          (click)="openEdit(proveedor)"
+                          (click)="openForm(proveedor)"
                           class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
                           aria-label="Editar"
                         >
@@ -164,9 +164,9 @@ export class ProvidersComponent implements OnInit {
 
   condicionIvaLabel(value: CondicionIvaProveedor): string {
     const labels: Record<CondicionIvaProveedor, string> = {
-      RESPONSABLE_INSCRIPTO: 'Resp. Inscripto',
-      MONOTRIBUTISTA: 'Monotributista',
-      EXENTO: 'Exento',
+      RESPONSABLE_INSCRIPTO: "Resp. Inscripto",
+      MONOTRIBUTISTA: "Monotributista",
+      EXENTO: "Exento",
     };
     return labels[value];
   }
@@ -176,8 +176,8 @@ export class ProvidersComponent implements OnInit {
     const estado = this.estadoFilter;
     this.filteredProviders.set(this.allProviders().filter(
       (p) => {
-        if (estado === 'activos' && !p.activo) return false;
-        if (estado === 'inactivos' && p.activo) return false;
+        if (estado === "activos" && !p.activo) return false;
+        if (estado === "inactivos" && p.activo) return false;
         return (
           p.razonSocial.toLowerCase().includes(term) ||
           p.cuit.toLowerCase().includes(term) ||
@@ -189,13 +189,7 @@ export class ProvidersComponent implements OnInit {
     ));
   }
 
-  openCreate(): void {
-    this.editingProveedor = null;
-    this.formError.set(null);
-    this.showForm.set(true);
-  }
-
-  openEdit(proveedor: Proveedor): void {
+  openForm(proveedor: Proveedor | null = null): void {
     this.editingProveedor = proveedor;
     this.formError.set(null);
     this.showForm.set(true);
@@ -206,56 +200,34 @@ export class ProvidersComponent implements OnInit {
     this.editingProveedor = null;
   }
 
-  onSave(data: Omit<Proveedor, 'idProveedor' | 'activo'>): void {
-    try {
-      if (this.editingProveedor) {
-        this.providersApi.update(this.editingProveedor.idProveedor, data).subscribe({
-          next: () => {
-            this.closeForm();
-            this.loadProviders();
-          },
-          error: (err) => this.handleError(err),
-        });
-      } else {
-        this.providersApi.create(data).subscribe({
-          next: () => {
-            this.closeForm();
-            this.loadProviders();
-          },
-          error: (err) => this.handleError(err),
-        });
-      }
-    } catch (err: any) {
-      console.error(err.message);
-      this.formError.set('No se pudo guardar el proveedor.');
-    }
-  }
+  onSave(data: Omit<Proveedor, "idProveedor" | "activo">): void {
+    const req$ = this.editingProveedor
+      ? this.providersApi.update(this.editingProveedor.idProveedor, data)
+      : this.providersApi.create(data);
 
-  private handleError(err: unknown): void {
-    const message = (err as { error?: { message?: string } })?.error?.message;
-    this.formError.set(message ?? 'No se pudo guardar el proveedor.');
+    req$.subscribe({
+      next: () => {
+        this.closeForm();
+        this.loadProviders();
+      },
+      error: (err) => this.formError.set(err?.error?.message ?? "No se pudo guardar el proveedor.")
+    });
   }
 
   async toggleActivo(proveedor: Proveedor): Promise<void> {
     if (proveedor.activo) {
       const confirmado = await this.dialog.confirm({
-        title: 'Dar de baja proveedor',
+        title: "Dar de baja proveedor",
         message: `¿Está seguro de dar de baja el proveedor "${proveedor.razonSocial}"?`,
-        confirmText: 'Dar de baja',
-        tone: 'danger',
+        confirmText: "Dar de baja",
+        tone: "danger",
       });
       if (!confirmado) return;
     }
 
-    this.providersApi
-      .update(proveedor.idProveedor, { activo: !proveedor.activo })
-      .subscribe({
-        next: () => this.loadProviders(),
-        error: (err) => {
-          const message = (err as { error?: { message?: string } })?.error
-            ?.message;
-          alert(message ?? 'No se pudo actualizar el proveedor.');
-        },
-      });
+    this.providersApi.update(proveedor.idProveedor, { activo: !proveedor.activo }).subscribe({
+      next: () => this.loadProviders(),
+      error: (err) => alert(err?.error?.message ?? "No se pudo actualizar el proveedor.")
+    });
   }
 }

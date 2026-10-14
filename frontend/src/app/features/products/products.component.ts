@@ -1,16 +1,16 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { NgClass } from '@angular/common';
+import { Component, inject, OnInit, signal } from "@angular/core";
+import { FormsModule } from "@angular/forms";
+import { NgClass } from "@angular/common";
 
-import { Producto } from '../../core/models/producto.model';
-import { Categoria } from '../../core/models/categoria.model';
-import { ProductsApiService } from '../../core/services/products/products.api.service';
-import { CategoriesApiService } from '../../core/services/categories/categories.api.service';
-import { DialogService } from '../../core/services/dialog/dialog.service';
-import { ProductFormComponent } from './product-form.component';
+import { Producto } from "../../core/models/producto.model";
+import { Categoria } from "../../core/models/categoria.model";
+import { ProductsApiService } from "../../core/services/products/products.api.service";
+import { CategoriesApiService } from "../../core/services/categories/categories.api.service";
+import { DialogService } from "../../core/services/dialog/dialog.service";
+import { ProductFormComponent } from "./product-form.component";
 
 @Component({
-  selector: 'app-products',
+  selector: "app-products",
   standalone: true,
   imports: [FormsModule, NgClass, ProductFormComponent],
   template: `
@@ -18,10 +18,10 @@ import { ProductFormComponent } from './product-form.component';
       <div class="flex items-end justify-between">
         <div>
           <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Productos</h2>
-          <p class="mt-1 text-sm text-[#4c4546]">Gestione el catálogo de productos de la distribuidora.</p>
+          <p class="mt-1 text-sm text-[#4c4546]">Catálogo y lista de precios de la distribuidora.</p>
         </div>
         <button
-          (click)="openCreate()"
+          (click)="openForm()"
           class="inline-flex items-center gap-2 rounded-lg bg-[#000000] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#303030]"
         >
           <span class="material-symbols-outlined text-sm">add</span>
@@ -37,7 +37,7 @@ import { ProductFormComponent } from './product-form.component';
               [(ngModel)]="searchTerm"
               (input)="filterProducts()"
               class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] py-2.5 pl-10 pr-4 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
-              placeholder="Buscar productos..."
+              placeholder="Buscar por código, descripción o categoría..."
               type="text"
             />
           </div>
@@ -56,7 +56,7 @@ import { ProductFormComponent } from './product-form.component';
           <table class="w-full border-collapse text-left text-sm">
             <thead>
               <tr class="bg-[#f3f3f3] text-[#4c4546]">
-                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Código</th>
+                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Cód. Int.</th>
                 <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Descripción</th>
                 <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Categoría</th>
                 <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em] text-right">P. Venta</th>
@@ -96,14 +96,14 @@ import { ProductFormComponent } from './product-form.component';
                         class="h-1.5 w-1.5 rounded-full"
                         [ngClass]="prod.activo ? 'bg-[#2e7d32]' : 'bg-[#ef6c00]'"
                       ></span>
-                      {{ prod.activo ? 'Activo' : 'Inactivo' }}
+                      {{ prod.activo ? "Activo" : "Inactivo" }}
                     </span>
                   </td>
                   <td class="px-3 py-4">
                     <div class="flex items-center gap-1">
                       @if (prod.activo) {
                         <button
-                          (click)="openEdit(prod)"
+                          (click)="openForm(prod)"
                           class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
                           aria-label="Editar"
                         >
@@ -117,7 +117,7 @@ import { ProductFormComponent } from './product-form.component';
                         [attr.aria-label]="prod.activo ? 'Desactivar' : 'Activar'"
                       >
                         <span class="material-symbols-outlined text-[18px]">
-                          {{ prod.activo ? 'toggle_on' : 'toggle_off' }}
+                          {{ prod.activo ? "toggle_on" : "toggle_off" }}
                         </span>
                       </button>
                     </div>
@@ -125,7 +125,7 @@ import { ProductFormComponent } from './product-form.component';
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="7" class="px-3 py-8 text-center text-sm text-[#4c4546]">
+                  <td colspan="7" class="px-4 py-8 text-center text-sm text-[#4c4546]">
                     No se encontraron productos.
                   </td>
                 </tr>
@@ -154,8 +154,8 @@ export class ProductsComponent implements OnInit {
   readonly allProducts = signal<Producto[]>([]);
   readonly filteredProducts = signal<Producto[]>([]);
   readonly categorias = signal<Categoria[]>([]);
-  searchTerm = '';
-  estadoFilter = 'todos';
+  searchTerm = "";
+  estadoFilter = "todos";
   showForm = signal(false);
   editingProducto: Producto | null = null;
   formError = signal<string | null>(null);
@@ -179,8 +179,8 @@ export class ProductsComponent implements OnInit {
     const estado = this.estadoFilter;
     this.filteredProducts.set(this.allProducts().filter(
       (p) => {
-        if (estado === 'activos' && !p.activo) return false;
-        if (estado === 'inactivos' && p.activo) return false;
+        if (estado === "activos" && !p.activo) return false;
+        if (estado === "inactivos" && p.activo) return false;
         return (
           p.codigoInterno.toLowerCase().includes(term) ||
           p.descripcion?.toLowerCase().includes(term) ||
@@ -194,20 +194,14 @@ export class ProductsComponent implements OnInit {
   }
 
   getCategoryName(idCategoria: number): string {
-    return this.categorias().find((c) => c.idCategoria === idCategoria)?.nombre ?? 'Sin categoría';
+    return this.categorias().find((c) => c.idCategoria === idCategoria)?.nombre ?? "Sin categoría";
   }
 
   formatCurrency(value: number): string {
-    return `$${value.toLocaleString('es-AR', { maximumFractionDigits: 0 })}`;
+    return `$${value.toLocaleString("es-AR", { maximumFractionDigits: 0 })}`;
   }
 
-  openCreate(): void {
-    this.editingProducto = null;
-    this.formError.set(null);
-    this.showForm.set(true);
-  }
-
-  openEdit(prod: Producto): void {
+  openForm(prod: Producto | null = null): void {
     this.editingProducto = prod;
     this.formError.set(null);
     this.showForm.set(true);
@@ -218,57 +212,34 @@ export class ProductsComponent implements OnInit {
     this.editingProducto = null;
   }
 
-  onSave(data: Omit<Producto, 'idProducto' | 'activo'>): void {
-    try {
-      const { stockActual: _stockActual, ...rest } = data;
-      if (this.editingProducto) {
-        this.productsApi.update(this.editingProducto.idProducto, rest).subscribe({
-          next: () => {
-            this.closeForm();
-            this.loadProducts();
-          },
-          error: (err) => this.handleError(err),
-        });
-      } else {
-        this.productsApi.create(rest).subscribe({
-          next: () => {
-            this.closeForm();
-            this.loadProducts();
-          },
-          error: (err) => this.handleError(err),
-        });
-      }
-    } catch (err: any) {
-      console.error(err.message);
-      this.formError.set('No se pudo guardar el producto.');
-    }
-  }
+  onSave(data: Omit<Producto, "idProducto" | "activo" | "stockActual">): void {
+    const req$ = this.editingProducto
+      ? this.productsApi.update(this.editingProducto.idProducto, data)
+      : this.productsApi.create(data);
 
-  private handleError(err: unknown): void {
-    const message = (err as { error?: { message?: string } })?.error?.message;
-    this.formError.set(message ?? 'No se pudo guardar el producto.');
+    req$.subscribe({
+      next: () => {
+        this.closeForm();
+        this.loadProducts();
+      },
+      error: (err) => this.formError.set(err?.error?.message ?? "No se pudo guardar el producto.")
+    });
   }
 
   async toggleActivo(prod: Producto): Promise<void> {
     if (prod.activo) {
       const confirmado = await this.dialog.confirm({
-        title: 'Dar de baja producto',
-        message: `¿Está seguro de dar de baja el producto "${prod.descripcion ?? ''}"?`,
-        confirmText: 'Dar de baja',
-        tone: 'danger',
+        title: "Dar de baja producto",
+        message: `¿Está seguro de dar de baja el producto "${prod.descripcion ?? ""}"?`,
+        confirmText: "Dar de baja",
+        tone: "danger",
       });
       if (!confirmado) return;
     }
 
-    this.productsApi
-      .update(prod.idProducto, { activo: !prod.activo })
-      .subscribe({
-        next: () => this.loadProducts(),
-        error: (err) => {
-          const message = (err as { error?: { message?: string } })?.error
-            ?.message;
-          alert(message ?? 'No se pudo actualizar el producto.');
-        },
-      });
+    this.productsApi.update(prod.idProducto, { activo: !prod.activo }).subscribe({
+      next: () => this.loadProducts(),
+      error: (err) => alert(err?.error?.message ?? "No se pudo actualizar el producto.")
+    });
   }
 }

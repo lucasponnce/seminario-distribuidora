@@ -1,14 +1,14 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { NgClass } from '@angular/common';
+import { Component, inject, OnInit, signal } from "@angular/core";
+import { FormsModule } from "@angular/forms";
+import { NgClass } from "@angular/common";
 
-import { Usuario, RolUsuario } from '../../core/models/usuario.model';
-import { UsersApiService } from '../../core/services/users/users.api.service';
-import { DialogService } from '../../core/services/dialog/dialog.service';
-import { UserFormComponent, UserSubmitEvent } from './user-form.component';
+import { Usuario, RolUsuario } from "../../core/models/usuario.model";
+import { UsersApiService } from "../../core/services/users/users.api.service";
+import { DialogService } from "../../core/services/dialog/dialog.service";
+import { UserFormComponent, UserSubmitEvent } from "./user-form.component";
 
 @Component({
-  selector: 'app-users',
+  selector: "app-users",
   standalone: true,
   imports: [FormsModule, NgClass, UserFormComponent],
   template: `
@@ -19,7 +19,7 @@ import { UserFormComponent, UserSubmitEvent } from './user-form.component';
           <p class="mt-1 text-sm text-[#4c4546]">Gestione los usuarios y roles de acceso al sistema.</p>
         </div>
         <button
-          (click)="openCreate()"
+          (click)="openForm()"
           class="inline-flex items-center gap-2 rounded-lg bg-[#000000] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#303030]"
         >
           <span class="material-symbols-outlined text-sm">add</span>
@@ -85,14 +85,14 @@ import { UserFormComponent, UserSubmitEvent } from './user-form.component';
                         class="h-1.5 w-1.5 rounded-full"
                         [ngClass]="user.activo ? 'bg-[#2e7d32]' : 'bg-[#ef6c00]'"
                       ></span>
-                      {{ user.activo ? 'Activo' : 'Inactivo' }}
+                      {{ user.activo ? "Activo" : "Inactivo" }}
                     </span>
                   </td>
                   <td class="px-4 py-4">
                     <div class="flex items-center gap-1">
                       @if (user.activo) {
                         <button
-                          (click)="openEdit(user)"
+                          (click)="openForm(user)"
                           class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
                           aria-label="Editar"
                         >
@@ -106,7 +106,7 @@ import { UserFormComponent, UserSubmitEvent } from './user-form.component';
                         [attr.aria-label]="user.activo ? 'Desactivar' : 'Activar'"
                       >
                         <span class="material-symbols-outlined text-[18px]">
-                          {{ user.activo ? 'toggle_on' : 'toggle_off' }}
+                          {{ user.activo ? "toggle_on" : "toggle_off" }}
                         </span>
                       </button>
                     </div>
@@ -141,8 +141,8 @@ export class UsersComponent implements OnInit {
 
   readonly allUsers = signal<Usuario[]>([]);
   readonly filteredUsers = signal<Usuario[]>([]);
-  searchTerm = '';
-  estadoFilter = 'todos';
+  searchTerm = "";
+  estadoFilter = "todos";
   showForm = signal(false);
   editingUsuario: Usuario | null = null;
   formError = signal<string | null>(null);
@@ -165,8 +165,8 @@ export class UsersComponent implements OnInit {
       this.allUsers()
         .filter(
           (u) => {
-            if (estado === 'activos' && !u.activo) return false;
-            if (estado === 'inactivos' && u.activo) return false;
+            if (estado === "activos" && !u.activo) return false;
+            if (estado === "inactivos" && u.activo) return false;
             return (
               `${u.nombre} ${u.apellido}`.toLowerCase().includes(term) ||
               u.username.toLowerCase().includes(term) ||
@@ -184,21 +184,15 @@ export class UsersComponent implements OnInit {
 
   rolLabel(value: RolUsuario): string {
     const labels: Record<RolUsuario, string> = {
-      ADMINISTRADOR: 'Administrador',
-      VENDEDOR: 'Vendedor',
-      ENCARGADO_STOCK: 'Encargado de Stock',
-      ENCARGADO_DEVOLUCION: 'Encargado de Devoluciones',
+      ADMINISTRADOR: "Administrador",
+      VENDEDOR: "Vendedor",
+      ENCARGADO_STOCK: "Encargado de Stock",
+      ENCARGADO_DEVOLUCION: "Encargado de Devoluciones",
     };
     return labels[value];
   }
 
-  openCreate(): void {
-    this.editingUsuario = null;
-    this.formError.set(null);
-    this.showForm.set(true);
-  }
-
-  openEdit(user: Usuario): void {
+  openForm(user: Usuario | null = null): void {
     this.editingUsuario = user;
     this.formError.set(null);
     this.showForm.set(true);
@@ -211,51 +205,33 @@ export class UsersComponent implements OnInit {
 
   onSave(event: UserSubmitEvent): void {
     this.formError.set(null);
-    if (event.modo === 'crear') {
-      this.usersApi.create(event.data).subscribe({
-        next: () => {
-          this.closeForm();
-          this.loadUsers();
-        },
-        error: (err) => this.handleError(err),
-      });
-    } else {
-      this.usersApi.update(this.editingUsuario!.idUsuario, event.data).subscribe({
-        next: () => {
-          this.closeForm();
-          this.loadUsers();
-        },
-        error: (err) => this.handleError(err),
-      });
-    }
-  }
+    const req$ = event.modo === "crear"
+      ? this.usersApi.create(event.data)
+      : this.usersApi.update(this.editingUsuario!.idUsuario, event.data);
 
-  private handleError(err: unknown): void {
-    const message = (err as { error?: { message?: string } })?.error?.message;
-    this.formError.set(message ?? 'No se pudo guardar el usuario.');
+    req$.subscribe({
+      next: () => {
+        this.closeForm();
+        this.loadUsers();
+      },
+      error: (err) => this.formError.set(err?.error?.message ?? "No se pudo guardar el usuario.")
+    });
   }
 
   async toggleActivo(user: Usuario): Promise<void> {
     if (user.activo) {
       const confirmado = await this.dialog.confirm({
-        title: 'Dar de baja usuario',
+        title: "Dar de baja usuario",
         message: `¿Está seguro de dar de baja al usuario "${user.username}"?`,
-        confirmText: 'Dar de baja',
-        tone: 'danger',
+        confirmText: "Dar de baja",
+        tone: "danger",
       });
       if (!confirmado) return;
     }
 
-    this.usersApi
-      .update(user.idUsuario, { activo: !user.activo })
-      .subscribe({
-        next: () => this.loadUsers(),
-        error: (err) => this.alertarError(err, 'No se pudo actualizar el usuario.'),
-      });
-  }
-
-  private alertarError(err: unknown, porDefecto: string): void {
-    const message = (err as { error?: { message?: string } })?.error?.message;
-    alert(message ?? porDefecto);
+    this.usersApi.update(user.idUsuario, { activo: !user.activo }).subscribe({
+      next: () => this.loadUsers(),
+      error: (err) => alert(err?.error?.message ?? "No se pudo actualizar el usuario.")
+    });
   }
 }

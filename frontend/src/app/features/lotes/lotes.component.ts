@@ -1,15 +1,15 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { NgClass } from '@angular/common';
+import { Component, inject, OnInit, signal } from "@angular/core";
+import { FormsModule } from "@angular/forms";
+import { NgClass } from "@angular/common";
 
-import { Lote } from '../../core/models/lote.model';
-import { LotesApiService } from '../../core/services/lotes/lotes.api.service';
-import { DialogService } from '../../core/services/dialog/dialog.service';
-import { AuthService } from '../../core/auth/auth.service';
-import { LoteFormComponent } from './lote-form.component';
+import { Lote } from "../../core/models/lote.model";
+import { LotesApiService } from "../../core/services/lotes/lotes.api.service";
+import { DialogService } from "../../core/services/dialog/dialog.service";
+import { AuthService } from "../../core/auth/auth.service";
+import { LoteFormComponent } from "./lote-form.component";
 
 @Component({
-  selector: 'app-lotes',
+  selector: "app-lotes",
   standalone: true,
   imports: [FormsModule, NgClass, LoteFormComponent],
   template: `
@@ -21,7 +21,7 @@ import { LoteFormComponent } from './lote-form.component';
         </div>
         @if (!isReadOnly) {
           <button
-            (click)="openCreate()"
+            (click)="openForm()"
             class="inline-flex items-center gap-2 rounded-lg bg-[#000000] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#303030]"
           >
             <span class="material-symbols-outlined text-sm">add</span>
@@ -76,7 +76,7 @@ import { LoteFormComponent } from './lote-form.component';
                   [ngClass]="!lote.activo ? 'bg-[#f6f5f5] text-[#8b8586]' : ''"
                 >
                   <td class="px-3 py-4">
-                    <div class="font-semibold">{{ lote.producto?.descripcion ?? 'Producto #' + lote.idProducto }}</div>
+                    <div class="font-semibold">{{ lote.producto?.descripcion ?? "Producto #" + lote.idProducto }}</div>
                     <div class="font-mono text-xs text-[#7e7576]">{{ lote.producto?.codigoInterno }}</div>
                   </td>
                   <td class="px-3 py-4 font-mono text-xs font-semibold">{{ lote.numeroLote }}</td>
@@ -98,7 +98,7 @@ import { LoteFormComponent } from './lote-form.component';
                         class="h-1.5 w-1.5 rounded-full"
                         [ngClass]="lote.activo ? 'bg-[#2e7d32]' : 'bg-[#ef6c00]'"
                       ></span>
-                      {{ lote.activo ? 'Activo' : 'Inactivo' }}
+                      {{ lote.activo ? "Activo" : "Inactivo" }}
                     </span>
                   </td>
                   <td class="px-3 py-4">
@@ -106,7 +106,7 @@ import { LoteFormComponent } from './lote-form.component';
                       <div class="flex items-center gap-1">
                         @if (lote.activo) {
                           <button
-                            (click)="openEdit(lote)"
+                            (click)="openForm(lote)"
                             class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
                             aria-label="Editar"
                           >
@@ -120,7 +120,7 @@ import { LoteFormComponent } from './lote-form.component';
                           [attr.aria-label]="lote.activo ? 'Desactivar' : 'Activar'"
                         >
                           <span class="material-symbols-outlined text-[18px]">
-                            {{ lote.activo ? 'toggle_on' : 'toggle_off' }}
+                            {{ lote.activo ? "toggle_on" : "toggle_off" }}
                           </span>
                         </button>
                       </div>
@@ -155,11 +155,11 @@ export class LotesComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(DialogService);
 
-  readonly isReadOnly = this.authService.getCurrentUser()?.role === 'administrador';
+  readonly isReadOnly = this.authService.getCurrentUser()?.role === "administrador";
   readonly allLotes = signal<Lote[]>([]);
   readonly filteredLotes = signal<Lote[]>([]);
-  searchTerm = '';
-  estadoFilter = 'todos';
+  searchTerm = "";
+  estadoFilter = "todos";
   showForm = signal(false);
   editingLote: Lote | null = null;
   formError = signal<string | null>(null);
@@ -181,10 +181,10 @@ export class LotesComponent implements OnInit {
     let result = this.allLotes().filter(
       (l) => {
         const status = this.vencimientoStatus(l);
-        if (estado === 'vencidos' && (l.activo ? status !== 'vencido' : true)) return false;
-        if (estado === 'proximos' && (l.activo ? status !== 'proximo' : true)) return false;
-        if (estado === 'vigentes' && (l.activo ? status !== 'vigente' : true)) return false;
-        if (estado === 'inactivos' && l.activo) return false;
+        if (estado === "vencidos" && (l.activo ? status !== "vencido" : true)) return false;
+        if (estado === "proximos" && (l.activo ? status !== "proximo" : true)) return false;
+        if (estado === "vigentes" && (l.activo ? status !== "vigente" : true)) return false;
+        if (estado === "inactivos" && l.activo) return false;
         return (
           l.numeroLote.toLowerCase().includes(term) ||
           (l.producto?.descripcion?.toLowerCase().includes(term) ?? false) ||
@@ -192,7 +192,7 @@ export class LotesComponent implements OnInit {
         );
       }
     );
-    if (estado === 'todos') {
+    if (estado === "todos") {
       result = result.sort((a, b) => {
         const aInactivo = a.activo ? 0 : 1;
         const bInactivo = b.activo ? 0 : 1;
@@ -206,67 +206,36 @@ export class LotesComponent implements OnInit {
     this.filteredLotes.set(result);
   }
 
-  vencimientoStatus(lote: Lote): 'vencido' | 'proximo' | 'vigente' | 'sin-fecha' {
-    if (!lote.fechaVencimiento) {
-      return 'sin-fecha';
-    }
+  vencimientoStatus(lote: Lote): "vencido" | "proximo" | "vigente" | "sin-fecha" {
+    if (!lote.fechaVencimiento) return "sin-fecha";
     const hoy = new Date();
     hoy.setHours(0, 0, 0, 0);
     const vencimiento = new Date(lote.fechaVencimiento.slice(0, 10));
-    const dias = this.diasHastaVencimiento(vencimiento, hoy);
-    if (dias < 0) {
-      return 'vencido';
-    }
-    if (dias <= 30) {
-      return 'proximo';
-    }
-    return 'vigente';
+    const dias = Math.floor((vencimiento.getTime() - hoy.getTime()) / 86400000);
+    return dias < 0 ? "vencido" : dias <= 30 ? "proximo" : "vigente";
   }
 
   private vencimientoRank(lote: Lote): number {
-    switch (this.vencimientoStatus(lote)) {
-      case 'vigente':
-        return 0;
-      case 'proximo':
-        return 1;
-      case 'vencido':
-        return 2;
-      default:
-        return 3;
-    }
-  }
-
-  private diasHastaVencimiento(vencimiento: Date, hoy: Date): number {
-    return Math.floor((vencimiento.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24));
+    const ranks: Record<string, number> = { vigente: 0, proximo: 1, vencido: 2 };
+    return ranks[this.vencimientoStatus(lote)] ?? 3;
   }
 
   formatFecha(value: string): string {
-    if (!value) return '—';
-    const iso = value.slice(0, 10);
-    const [y, m, d] = iso.split('-');
+    if (!value) return "—";
+    const [y, m, d] = value.slice(0, 10).split("-");
     return `${d}/${m}/${y}`;
   }
 
   vencimientoClasses(lote: Lote): string {
-    switch (this.vencimientoStatus(lote)) {
-      case 'vencido':
-        return 'bg-[#ffebee] text-[#ba1a1a]';
-      case 'proximo':
-        return 'bg-[#fff3e0] text-[#ef6c00]';
-      case 'vigente':
-        return 'bg-[#e8f5e9] text-[#2e7d32]';
-      default:
-        return 'bg-[#f3f3f3] text-[#4c4546]';
-    }
+    const map: Record<string, string> = {
+      vencido: "bg-[#ffebee] text-[#ba1a1a]",
+      proximo: "bg-[#fff3e0] text-[#ef6c00]",
+      vigente: "bg-[#e8f5e9] text-[#2e7d32]",
+    };
+    return map[this.vencimientoStatus(lote)] ?? "bg-[#f3f3f3] text-[#4c4546]";
   }
 
-  openCreate(): void {
-    this.editingLote = null;
-    this.formError.set(null);
-    this.showForm.set(true);
-  }
-
-  openEdit(lote: Lote): void {
+  openForm(lote: Lote | null = null): void {
     this.editingLote = lote;
     this.formError.set(null);
     this.showForm.set(true);
@@ -277,54 +246,35 @@ export class LotesComponent implements OnInit {
     this.editingLote = null;
   }
 
-  onSave(data: Omit<Lote, 'idLote' | 'fechaAlta' | 'producto' | 'activo'>): void {
+  onSave(data: Omit<Lote, "idLote" | "fechaAlta" | "producto" | "activo">): void {
     this.formError.set(null);
-    if (this.editingLote) {
-      this.lotesApi
-        .update(this.editingLote.idLote, data)
-        .subscribe({
-          next: () => {
-            this.closeForm();
-            this.loadLotes();
-          },
-          error: (err) => this.handleError(err),
-        });
-    } else {
-      this.lotesApi.create(data).subscribe({
-        next: () => {
-          this.closeForm();
-          this.loadLotes();
-        },
-        error: (err) => this.handleError(err),
-      });
-    }
-  }
+    const req$ = this.editingLote
+      ? this.lotesApi.update(this.editingLote.idLote, data)
+      : this.lotesApi.create(data);
 
-  private handleError(err: unknown): void {
-    const message = (err as { error?: { message?: string } })?.error?.message;
-    this.formError.set(message ?? 'No se pudo guardar el lote.');
+    req$.subscribe({
+      next: () => {
+        this.closeForm();
+        this.loadLotes();
+      },
+      error: (err) => this.formError.set(err?.error?.message ?? "No se pudo guardar el lote.")
+    });
   }
 
   async toggleActivo(lote: Lote): Promise<void> {
     if (lote.activo) {
       const confirmado = await this.dialog.confirm({
-        title: 'Dar de baja lote',
+        title: "Dar de baja lote",
         message: `¿Está seguro de dar de baja el lote "${lote.numeroLote}"?`,
-        confirmText: 'Dar de baja',
-        tone: 'danger',
+        confirmText: "Dar de baja",
+        tone: "danger",
       });
       if (!confirmado) return;
     }
 
-    this.lotesApi
-      .update(lote.idLote, { activo: !lote.activo })
-      .subscribe({
-        next: () => this.loadLotes(),
-        error: (err) => {
-          const message = (err as { error?: { message?: string } })?.error
-            ?.message;
-          alert(message ?? 'No se pudo actualizar el lote.');
-        },
-      });
+    this.lotesApi.update(lote.idLote, { activo: !lote.activo }).subscribe({
+      next: () => this.loadLotes(),
+      error: (err) => alert(err?.error?.message ?? "No se pudo actualizar el lote.")
+    });
   }
 }

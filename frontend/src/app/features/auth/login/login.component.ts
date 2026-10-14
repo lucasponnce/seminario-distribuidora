@@ -1,13 +1,13 @@
-import { Component, signal } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Component, inject, signal } from "@angular/core";
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
+import { Router, RouterLink } from "@angular/router";
 
-import { AuthService } from '../../../core/auth/auth.service';
-import { extractBackendErrorMessage } from '../../../core/services/auth/auth-error.util';
-import { AuthShellComponent } from '../auth-shell.component';
+import { AuthService } from "../../../core/auth/auth.service";
+import { extractBackendErrorMessage } from "../../../core/services/auth/auth-error.util";
+import { AuthShellComponent } from "../auth-shell.component";
 
 @Component({
-  selector: 'app-login',
+  selector: "app-login",
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, AuthShellComponent],
   template: `
@@ -90,21 +90,18 @@ import { AuthShellComponent } from '../auth-shell.component';
   `,
 })
 export class LoginComponent {
-  readonly loginForm: FormGroup;
+  private readonly fb = inject(FormBuilder);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+
+  readonly loginForm: FormGroup = this.fb.nonNullable.group({
+    username: ["", [Validators.required]],
+    password: ["", [Validators.required]],
+  });
+
   showPassword = false;
   isSubmitting = false;
-  readonly errorMessage = signal('');
-
-  constructor(
-    private readonly fb: FormBuilder,
-    private readonly authService: AuthService,
-    private readonly router: Router
-  ) {
-    this.loginForm = this.fb.nonNullable.group({
-      username: ['', [Validators.required]],
-      password: ['', [Validators.required]],
-    });
-  }
+  readonly errorMessage = signal("");
 
   togglePassword(): void {
     this.showPassword = !this.showPassword;
@@ -117,13 +114,13 @@ export class LoginComponent {
     }
 
     this.isSubmitting = true;
-    this.errorMessage.set('');
+    this.errorMessage.set("");
     this.authService.login(this.loginForm.getRawValue()).subscribe({
-      next: () => this.router.navigateByUrl('/dashboard'),
+      next: () => this.router.navigateByUrl("/dashboard"),
       error: (err) => {
         this.isSubmitting = false;
         this.errorMessage.set(
-          extractBackendErrorMessage(err, 'No se pudo iniciar sesión')
+          extractBackendErrorMessage(err, "No se pudo iniciar sesión")
         );
       },
     });

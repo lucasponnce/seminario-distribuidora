@@ -33,10 +33,6 @@ export class ProductsApiService {
     return this.http.get<Producto[]>(this.baseUrl);
   }
 
-  getById(id: number): Observable<Producto> {
-    return this.http.get<Producto>(`${this.baseUrl}/${id}`);
-  }
-
   create(data: CreateProductPayload): Observable<Producto> {
     return this.http.post<Producto>(this.baseUrl, data);
   }

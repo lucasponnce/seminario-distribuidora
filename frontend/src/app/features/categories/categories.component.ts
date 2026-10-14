@@ -19,7 +19,7 @@ import { CategoryFormComponent } from './category-form.component';
           <p class="mt-1 text-sm text-[#4c4546]">Gestione las categorías de productos de la distribuidora.</p>
         </div>
         <button
-          (click)="openCreate()"
+          (click)="openForm()"
           class="inline-flex items-center gap-2 rounded-lg bg-[#000000] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#303030]"
         >
           <span class="material-symbols-outlined text-sm">add</span>
@@ -84,7 +84,7 @@ import { CategoryFormComponent } from './category-form.component';
                     <div class="flex items-center gap-1">
                       @if (cat.activo) {
                         <button
-                          (click)="openEdit(cat)"
+                          (click)="openForm(cat)"
                           class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
                           aria-label="Editar"
                         >
@@ -167,13 +167,7 @@ export class CategoriesComponent implements OnInit {
     ));
   }
 
-  openCreate(): void {
-    this.editingCategoria = null;
-    this.formError.set(null);
-    this.showForm.set(true);
-  }
-
-  openEdit(cat: Categoria): void {
+  openForm(cat: Categoria | null = null): void {
     this.editingCategoria = cat;
     this.formError.set(null);
     this.showForm.set(true);
@@ -184,57 +178,35 @@ export class CategoriesComponent implements OnInit {
     this.editingCategoria = null;
   }
 
-  onSave(data: Omit<Categoria, 'idCategoria' | 'activo'>): void {
-    try {
-      const descripcion = data.descripcion?.trim() || null;
-      if (this.editingCategoria) {
-        this.categoriesApi.update(this.editingCategoria.idCategoria, { ...data, descripcion }).subscribe({
-          next: () => {
-            this.closeForm();
-            this.loadCategories();
-          },
-          error: (err) => this.handleError(err),
-        });
-      } else {
-        this.categoriesApi.create({ nombre: data.nombre, descripcion }).subscribe({
-          next: () => {
-            this.closeForm();
-            this.loadCategories();
-          },
-          error: (err) => this.handleError(err),
-        });
-      }
-    } catch (err: any) {
-      console.error(err.message);
-      this.formError.set('No se pudo guardar la categoría.');
-    }
-  }
+  onSave(data: Omit<Categoria, "idCategoria" | "activo">): void {
+    const payload = { ...data, descripcion: data.descripcion?.trim() || null };
+    const req$ = this.editingCategoria
+      ? this.categoriesApi.update(this.editingCategoria.idCategoria, payload)
+      : this.categoriesApi.create({ nombre: payload.nombre, descripcion: payload.descripcion });
 
-  private handleError(err: unknown): void {
-    const message = (err as { error?: { message?: string } })?.error?.message;
-    this.formError.set(message ?? 'No se pudo guardar la categoría.');
+    req$.subscribe({
+      next: () => {
+        this.closeForm();
+        this.loadCategories();
+      },
+      error: (err) => this.formError.set(err?.error?.message ?? "No se pudo guardar la categoría."),
+    });
   }
 
   async toggleActivo(cat: Categoria): Promise<void> {
     if (cat.activo) {
-      const confirmado = await this.dialog.confirm({
-        title: 'Dar de baja categoría',
+      const ok = await this.dialog.confirm({
+        title: "Dar de baja categoría",
         message: `¿Está seguro de dar de baja la categoría "${cat.nombre}"?`,
-        confirmText: 'Dar de baja',
-        tone: 'danger',
+        confirmText: "Dar de baja",
+        tone: "danger",
       });
-      if (!confirmado) return;
+      if (!ok) return;
     }
 
-    this.categoriesApi
-      .update(cat.idCategoria, { activo: !cat.activo })
-      .subscribe({
-        next: () => this.loadCategories(),
-        error: (err) => {
-          const message = (err as { error?: { message?: string } })?.error
-            ?.message;
-          alert(message ?? 'No se pudo actualizar la categoría.');
-        },
-      });
+    this.categoriesApi.update(cat.idCategoria, { activo: !cat.activo }).subscribe({
+      next: () => this.loadCategories(),
+      error: (err) => alert(err?.error?.message ?? "No se pudo actualizar la categoría."),
+    });
   }
 }
