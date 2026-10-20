@@ -35,6 +35,8 @@ export const routes: Routes = [
       },
       {
         path: 'inventario',
+        canActivate: [roleGuard],
+        data: { roles: ['administrador', 'encargado_stock'] },
         loadComponent: () => import('./features/inventory/inventory.component').then((m) => m.InventoryComponent),
       },
       {

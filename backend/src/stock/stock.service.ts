@@ -6,8 +6,9 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAjusteStockDto } from './dto/create-ajuste-stock.dto';
+import { FindMovimientosDto } from './dto/find-movimientos.dto';
 import { AuthenticatedUser } from '../auth/jwt.strategy';
-import { TipoMovimientoStock } from '../generated/prisma/client';
+import { Prisma, TipoMovimientoStock } from '../generated/prisma/client';
 
 const INCLUIR_MOVIMIENTO = {
   producto: true,
@@ -75,10 +76,33 @@ export class StockService {
     });
   }
 
-  async findMovimientos() {
-    return this.prisma.movimientoStock.findMany({
-      include: INCLUIR_MOVIMIENTO,
-      orderBy: { fechaHora: 'desc' },
-    });
+  async findMovimientos(dto: FindMovimientosDto) {
+    // Normalización defensiva: el pipe global devuelve valores sin transformar
+    const idProducto = dto.idProducto ? Number(dto.idProducto) : undefined;
+    const page = Math.max(1, Number(dto.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(dto.limit) || 25));
+
+    const where: Prisma.MovimientoStockWhereInput = {};
+    if (idProducto) where.idProducto = idProducto;
+    if (dto.tipo) where.tipoOperacion = dto.tipo;
+    if (dto.desde || dto.hasta) {
+      where.fechaHora = {
+        ...(dto.desde ? { gte: new Date(dto.desde) } : {}),
+        ...(dto.hasta ? { lte: new Date(dto.hasta) } : {}),
+      };
+    }
+
+    const [items, total] = await Promise.all([
+      this.prisma.movimientoStock.findMany({
+        where,
+        include: INCLUIR_MOVIMIENTO,
+        orderBy: { fechaHora: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.movimientoStock.count({ where }),
+    ]);
+
+    return { items, total, page, limit };
   }
 }
