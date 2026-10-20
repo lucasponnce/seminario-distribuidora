@@ -8,6 +8,7 @@ import { DialogService } from '../../core/services/dialog/dialog.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CurrencyArsPipe } from '../shared/pipes/currency-ars.pipe';
 import { SaleFormComponent } from './sale-form.component';
+import { ProductsApiService } from "../../core/services/products/products.api.service";
 
 @Component({
   selector: 'app-sales',
@@ -105,7 +106,7 @@ import { SaleFormComponent } from './sale-form.component';
                       </button>
                       @if (isVendedor && venta.estado === 'PENDIENTE') {
                         <button
-                          (click)="onConfirmar(venta)"
+                          (click)="openConfirmModal(venta)"
                           class="inline-flex items-center gap-1 rounded-lg bg-[#2e7d32] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#1b5e20]"
                         >
                           <span class="material-symbols-outlined text-sm">check</span>
@@ -219,6 +220,103 @@ import { SaleFormComponent } from './sale-form.component';
           </div>
         </div>
       }
+            @if (confirmingVenta(); as venta) {
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" (click)="closeConfirmModal()">
+          <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-xl" (click)="$event.stopPropagation()">
+            <div class="mb-5 flex items-start justify-between">
+              <div>
+                <h3 class="text-xl font-semibold text-[#1b1b1b]">Confirmar Venta #{{ venta.idVenta }}</h3>
+                <p class="mt-1 text-sm text-[#4c4546]">
+                  Cliente: <span class="font-medium text-[#1b1b1b]">{{ venta.cliente?.razonSocial }}</span> · {{ venta.tipoComprobante }} {{ venta.numeroComprobante }}
+                </p>
+              </div>
+              <button
+                (click)="closeConfirmModal()"
+                class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3]"
+                aria-label="Cerrar"
+              >
+                <span class="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            <div class="mb-4">
+              <h4 class="mb-2 text-xs font-semibold uppercase tracking-[0.05em] text-[#4c4546]">
+                Validación de stock en depósito
+              </h4>
+              <table class="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr class="bg-[#f3f3f3] text-[#4c4546]">
+                    <th class="px-3 py-2 text-xs font-semibold uppercase tracking-[0.05em]">Producto</th>
+                    <th class="px-3 py-2 text-xs font-semibold uppercase tracking-[0.05em] text-right">Cantidad</th>
+                    <th class="px-3 py-2 text-xs font-semibold uppercase tracking-[0.05em] text-right">Stock actual</th>
+                    <th class="px-3 py-2 text-xs font-semibold uppercase tracking-[0.05em] text-center">Estado</th>
+                  </tr>
+                </thead>
+                <tbody class="text-[#1b1b1b]">
+                  @for (d of venta.detalles ?? []; track d.idDetalle) {
+                    @let stock = getStockDisponible(d.idProducto);
+                    @let suficiente = stock >= d.cantidad;
+                    <tr class="border-t border-[#e2e2e2]">
+                      <td class="px-3 py-2.5">
+                        <div class="font-medium">{{ d.producto?.descripcion ?? 'Producto #' + d.idProducto }}</div>
+                        @if (d.producto?.codigoInterno) {
+                          <div class="font-mono text-xs text-[#7e7576]">{{ d.producto?.codigoInterno }}</div>
+                        }
+                      </td>
+                      <td class="px-3 py-2.5 text-right font-semibold">{{ d.cantidad }}</td>
+                      <td class="px-3 py-2.5 text-right font-mono">{{ stock }}</td>
+                      <td class="px-3 py-2.5 text-center">
+                        @if (suficiente) {
+                          <span class="inline-flex items-center gap-1 rounded-full bg-[#e8f5e9] px-2.5 py-0.5 text-xs font-semibold text-[#2e7d32]">
+                            <span class="material-symbols-outlined text-xs">check_circle</span>
+                            Disponible
+                          </span>
+                        } @else {
+                          <span class="inline-flex items-center gap-1 rounded-full bg-[#ffebee] px-2.5 py-0.5 text-xs font-semibold text-[#ba1a1a]">
+                            <span class="material-symbols-outlined text-xs">error</span>
+                            Faltan {{ d.cantidad - stock }} u.
+                          </span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            @if (!tieneStockSuficiente(venta)) {
+              <div class="mb-4 flex items-center gap-2 rounded-lg border border-[#ffcdd2] bg-[#ffebee] p-3 text-xs font-medium text-[#ba1a1a]">
+                <span class="material-symbols-outlined text-base">warning</span>
+                <span>Uno o más productos no cuentan con stock suficiente en depósito.</span>
+              </div>
+            }
+
+            <div class="flex justify-end gap-3 border-t border-[#e2e2e2] pt-4">
+              <button
+                type="button"
+                (click)="closeConfirmModal()"
+                class="rounded-lg border border-[#e2e2e2] px-4 py-2 text-sm font-semibold text-[#1b1b1b] transition hover:bg-[#f3f3f3]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                [disabled]="!tieneStockSuficiente(venta) || isConfirming()"
+                (click)="confirmarVenta()"
+                class="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold text-white transition"
+                [class.bg-[#2e7d32]]="tieneStockSuficiente(venta)"
+                [class.hover:bg-[#1b5e20]]="tieneStockSuficiente(venta)"
+                [class.bg-[#e2e2e2]]="!tieneStockSuficiente(venta)"
+                [class.text-[#7e7576]]="!tieneStockSuficiente(venta)"
+                [class.cursor-not-allowed]="!tieneStockSuficiente(venta) || isConfirming()"
+              >
+                <span class="material-symbols-outlined text-sm">check</span>
+                {{ isConfirming() ? 'Confirmando...' : 'Confirmar venta' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      }
 
       @if (showForm()) {
         <app-sale-form
@@ -232,14 +330,19 @@ import { SaleFormComponent } from './sale-form.component';
 })
 export class SalesComponent implements OnInit {
   private readonly salesApi = inject(SalesApiService);
+  private readonly productsApi = inject(ProductsApiService);
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(DialogService);
 
   readonly isVendedor = this.authService.getCurrentUser()?.role === 'vendedor';
   readonly allVentas = signal<Venta[]>([]);
   readonly filteredVentas = signal<Venta[]>([]);
+  readonly confirmingVenta = signal<Venta | null>(null);
+  readonly isConfirming = signal(false);
+  readonly confirmStockMap = signal<Record<number, number>>({});
   searchTerm = '';
   estadoFilter = 'todos';
+
   showForm = signal(false);
   showDetail = signal(false);
   selected = signal<Venta | null>(null);
@@ -336,20 +439,57 @@ export class SalesComponent implements OnInit {
     });
   }
 
-  async onConfirmar(venta: Venta): Promise<void> {
-    const confirmado = await this.dialog.confirm({
-      title: 'Confirmar venta',
-      message: `¿Confirmar la venta #${venta.idVenta}? Se descontará el stock de los lotes con vencimiento más próximo.`,
-      confirmText: 'Confirmar',
+  openConfirmModal(venta: Venta): void {
+    this.confirmingVenta.set(venta);
+    this.productsApi.getAll().subscribe({
+      next: (prods) => {
+        const map: Record<number, number> = {};
+        for (const p of prods) {
+          map[p.idProducto] = p.stockActual;
+        }
+        this.confirmStockMap.set(map);
+      },
+      error: () => {
+        const map: Record<number, number> = {};
+        for (const d of venta.detalles ?? []) {
+          if (d.producto) map[d.idProducto] = d.producto.stockActual;
+        }
+        this.confirmStockMap.set(map);
+      },
     });
-    if (!confirmado) return;
+  }
 
+  closeConfirmModal(): void {
+    this.confirmingVenta.set(null);
+    this.confirmStockMap.set({});
+  }
+
+  getStockDisponible(idProducto: number): number {
+    return this.confirmStockMap()[idProducto] ?? 0;
+  }
+
+  tieneStockSuficiente(venta: Venta): boolean {
+    if (!venta.detalles?.length) return false;
+    return venta.detalles.every((d) => this.getStockDisponible(d.idProducto) >= d.cantidad);
+  }
+
+  confirmarVenta(): void {
+    const venta = this.confirmingVenta();
+    if (!venta || !this.tieneStockSuficiente(venta) || this.isConfirming()) return;
+
+    this.isConfirming.set(true);
     this.salesApi.confirmar(venta.idVenta).subscribe({
-      next: () => this.loadVentas(),
-      error: (err) =>
+      next: () => {
+        this.isConfirming.set(false);
+        this.closeConfirmModal();
+        this.loadVentas();
+      },
+      error: (err) => {
+        this.isConfirming.set(false);
         alert(
-          (err as { error?: { message?: string } })?.error?.message ?? 'No se pudo confirmar la venta.',
-        ),
+          (err as { error?: { message?: string } })?.error?.message ?? "No se pudo confirmar la venta."
+        );
+      },
     });
   }
 
