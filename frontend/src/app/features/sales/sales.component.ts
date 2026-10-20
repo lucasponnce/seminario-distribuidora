@@ -1,8 +1,18 @@
-import { Component } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { NgClass } from '@angular/common';
+
+import { CreateVentaPayload, Venta } from '../../core/models/venta.model';
+import { SalesApiService } from '../../core/services/sales/sales.api.service';
+import { DialogService } from '../../core/services/dialog/dialog.service';
+import { AuthService } from '../../core/auth/auth.service';
+import { CurrencyArsPipe } from '../shared/pipes/currency-ars.pipe';
+import { SaleFormComponent } from './sale-form.component';
 
 @Component({
   selector: 'app-sales',
   standalone: true,
+  imports: [FormsModule, NgClass, CurrencyArsPipe, SaleFormComponent],
   template: `
     <section class="mx-auto max-w-7xl space-y-6">
       <div class="flex items-end justify-between">
@@ -10,8 +20,371 @@ import { Component } from '@angular/core';
           <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Ventas</h2>
           <p class="mt-1 text-sm text-[#4c4546]">Consulte y registre las ventas a clientes.</p>
         </div>
+        @if (isVendedor) {
+          <button
+            (click)="openCreate()"
+            class="inline-flex items-center gap-2 rounded-lg bg-[#000000] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#303030]"
+          >
+            <span class="material-symbols-outlined text-sm">add</span>
+            Nueva venta
+          </button>
+        }
       </div>
+
+      <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-sm">
+        <div class="mb-5 flex flex-wrap items-center gap-3">
+          <div class="relative w-full max-w-sm">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#7e7576]">search</span>
+            <input
+              [(ngModel)]="searchTerm"
+              (input)="filterVentas()"
+              class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] py-2.5 pl-10 pr-4 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+              placeholder="Buscar por cliente, comprobante o producto..."
+              type="text"
+            />
+          </div>
+          <select
+            [(ngModel)]="estadoFilter"
+            (change)="filterVentas()"
+            class="rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-2.5 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+          >
+            <option value="todos">Todos los estados</option>
+            <option value="PENDIENTE">Pendientes</option>
+            <option value="CONFIRMADA">Confirmadas</option>
+            <option value="ENTREGADA">Entregadas</option>
+            <option value="CANCELADA">Canceladas</option>
+          </select>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr class="bg-[#f3f3f3] text-[#4c4546]">
+                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">N.º</th>
+                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Fecha</th>
+                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Cliente</th>
+                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Comprobante</th>
+                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em] text-right">Total</th>
+                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Estado</th>
+                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Acciones</th>
+              </tr>
+            </thead>
+            <tbody class="text-[#1b1b1b]">
+              @for (venta of filteredVentas(); track venta.idVenta) {
+                <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
+                  <td class="px-3 py-4 font-mono text-xs font-semibold">{{ venta.idVenta }}</td>
+                  <td class="px-3 py-4 whitespace-nowrap">{{ formatFechaHora(venta.fechaHora) }}</td>
+                  <td class="px-3 py-4">
+                    <div class="font-semibold">{{ venta.cliente?.razonSocial ?? 'Cliente #' + venta.idCliente }}</div>
+                    @if (venta.cliente?.cuit) {
+                      <div class="text-[11px] text-[#7e7576]">{{ venta.cliente?.cuit }}</div>
+                    }
+                  </td>
+                  <td class="px-3 py-4">
+                    <div class="font-mono text-xs">{{ venta.numeroComprobante }}</div>
+                    <div class="text-[11px] text-[#7e7576]">{{ venta.tipoComprobante }}</div>
+                  </td>
+                  <td class="px-3 py-4 text-right font-semibold">{{ venta.total | currencyArs }}</td>
+                  <td class="px-3 py-4">
+                    <span
+                      class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                      [ngClass]="estadoClasses(venta.estado)"
+                    >
+                      <span class="h-1.5 w-1.5 rounded-full" [ngClass]="estadoDot(venta.estado)"></span>
+                      {{ venta.estado }}
+                    </span>
+                  </td>
+                  <td class="px-3 py-4">
+                    <div class="flex items-center gap-1">
+                      <button
+                        (click)="openDetail(venta)"
+                        class="inline-flex items-center gap-1 rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-2.5 py-1.5 text-xs font-medium text-[#1b1b1b] transition hover:bg-[#e8e8e8]"
+                      >
+                        <span class="material-symbols-outlined text-sm">visibility</span>
+                        Detalle
+                      </button>
+                      @if (isVendedor && venta.estado === 'PENDIENTE') {
+                        <button
+                          (click)="onConfirmar(venta)"
+                          class="inline-flex items-center gap-1 rounded-lg bg-[#2e7d32] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#1b5e20]"
+                        >
+                          <span class="material-symbols-outlined text-sm">check</span>
+                          Confirmar
+                        </button>
+                        <button
+                          (click)="onCancelar(venta)"
+                          class="inline-flex items-center gap-1 rounded-lg border border-[#e2e2e2] px-2.5 py-1.5 text-xs font-semibold text-[#ba1a1a] transition hover:bg-[#ffebee]"
+                        >
+                          <span class="material-symbols-outlined text-sm">close</span>
+                          Cancelar
+                        </button>
+                      }
+                      @if (isVendedor && venta.estado === 'CONFIRMADA') {
+                        <button
+                          (click)="onEntregar(venta)"
+                          class="inline-flex items-center gap-1 rounded-lg bg-[#1565c0] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0d47a1]"
+                        >
+                          <span class="material-symbols-outlined text-sm">local_shipping</span>
+                          Entregar
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="px-3 py-8 text-center text-sm text-[#4c4546]">
+                    No se encontraron ventas.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      @if (showDetail()) {
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" (click)="closeDetail()">
+          <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-lg" (click)="$event.stopPropagation()">
+            <div class="mb-6 flex items-start justify-between">
+              <div>
+                <h3 class="text-xl font-semibold text-[#1b1b1b]">Venta #{{ selected()?.idVenta }}</h3>
+                <p class="mt-1 text-sm text-[#4c4546]">
+                  {{ selected()?.tipoComprobante }} · {{ selected()?.numeroComprobante }} · {{ selected()?.cliente?.razonSocial }}
+                </p>
+                <p class="mt-1 text-xs text-[#7e7576]">
+                  {{ formatFechaHora(selected()!.fechaHora) }}
+                  @if (selected()?.usuario) {
+                    · {{ selected()?.usuario?.nombre }} {{ selected()?.usuario?.apellido }}
+                  }
+                </p>
+              </div>
+              <button
+                (click)="closeDetail()"
+                class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3]"
+                aria-label="Cerrar"
+              >
+                <span class="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+            <table class="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr class="bg-[#f3f3f3] text-[#4c4546]">
+                  <th class="px-3 py-2 text-xs font-semibold uppercase tracking-[0.05em]">Producto</th>
+                  <th class="px-3 py-2 text-xs font-semibold uppercase tracking-[0.05em] text-right">Cantidad</th>
+                  <th class="px-3 py-2 text-xs font-semibold uppercase tracking-[0.05em] text-right">Precio unit.</th>
+                  <th class="px-3 py-2 text-xs font-semibold uppercase tracking-[0.05em] text-right">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody class="text-[#1b1b1b]">
+                @for (detalle of selected()?.detalles ?? []; track detalle.idDetalle) {
+                  <tr class="border-t border-[#e2e2e2]">
+                    <td class="px-3 py-3">
+                      <div class="font-semibold">{{ detalle.producto?.descripcion ?? 'Producto #' + detalle.idProducto }}</div>
+                      @if (detalle.producto?.codigoInterno) {
+                        <div class="font-mono text-xs text-[#7e7576]">{{ detalle.producto?.codigoInterno }}</div>
+                      }
+                      @if (detalle.detallesVentaLote?.length) {
+                        <div class="mt-1 text-[11px] text-[#7e7576]">
+                          Lotes:
+                          @for (asignacion of detalle.detallesVentaLote; track asignacion.idDetalleVentaLote) {
+                            <span class="mr-2">
+                              {{ asignacion.lote?.numeroLote ?? 'Lote #' + asignacion.idLote }}
+                              ({{ asignacion.cantidad }})
+                            </span>
+                          }
+                        </div>
+                      }
+                    </td>
+                    <td class="px-3 py-3 text-right">{{ detalle.cantidad }}</td>
+                    <td class="px-3 py-3 text-right">{{ detalle.precioUnitarioHistorico | currencyArs }}</td>
+                    <td class="px-3 py-3 text-right font-semibold">{{ detalle.subtotalLinea | currencyArs }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+
+            <div class="mt-4 flex items-center justify-between border-t border-[#e2e2e2] pt-4">
+              <span
+                class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                [ngClass]="estadoClasses(selected()!.estado)"
+              >
+                {{ selected()!.estado }}
+              </span>
+              <p class="text-base font-semibold text-[#1b1b1b]">
+                Total: <span class="text-[#000000]">{{ selected()!.total | currencyArs }}</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (showForm()) {
+        <app-sale-form
+          #saleForm
+          (save)="onSave($event, saleForm)"
+          (cancel)="closeForm()"
+        ></app-sale-form>
+      }
     </section>
   `,
 })
-export class SalesComponent {}
+export class SalesComponent implements OnInit {
+  private readonly salesApi = inject(SalesApiService);
+  private readonly authService = inject(AuthService);
+  private readonly dialog = inject(DialogService);
+
+  readonly isVendedor = this.authService.getCurrentUser()?.role === 'vendedor';
+  readonly allVentas = signal<Venta[]>([]);
+  readonly filteredVentas = signal<Venta[]>([]);
+  searchTerm = '';
+  estadoFilter = 'todos';
+  showForm = signal(false);
+  showDetail = signal(false);
+  selected = signal<Venta | null>(null);
+
+  ngOnInit(): void {
+    this.loadVentas();
+  }
+
+  loadVentas(): void {
+    this.salesApi.getAll().subscribe((ventas) => {
+      this.allVentas.set(ventas);
+      this.filterVentas();
+    });
+  }
+
+  filterVentas(): void {
+    const term = this.searchTerm.toLowerCase();
+    const estado = this.estadoFilter;
+    const resultado = this.allVentas().filter((v) => {
+      if (estado !== 'todos' && v.estado !== estado) return false;
+      if (v.cliente?.razonSocial?.toLowerCase().includes(term)) return true;
+      if (v.cliente?.cuit?.toLowerCase().includes(term)) return true;
+      if (v.numeroComprobante?.toLowerCase().includes(term)) return true;
+      if (v.tipoComprobante.toLowerCase().includes(term)) return true;
+      return (
+        v.detalles?.some((d) => {
+          const descripcion = d.producto?.descripcion?.toLowerCase() ?? '';
+          const codigo = d.producto?.codigoInterno?.toLowerCase() ?? '';
+          return descripcion.includes(term) || codigo.includes(term);
+        }) ?? false
+      );
+    });
+    this.filteredVentas.set(resultado);
+  }
+
+  formatFechaHora(value: string): string {
+    if (!value) return '—';
+    const iso = value.slice(0, 10);
+    const hora = value.slice(11, 16);
+    const [y, m, d] = iso.split('-');
+    return `${d}/${m}/${y} ${hora}`;
+  }
+
+  private readonly estadoClassesMap: Record<string, string> = {
+    PENDIENTE: "bg-[#fff3e0] text-[#ef6c00]",
+    CONFIRMADA: "bg-[#e8f5e9] text-[#2e7d32]",
+    ENTREGADA: "bg-[#e3f2fd] text-[#1565c0]",
+    CANCELADA: "bg-[#ffebee] text-[#ba1a1a]",
+  };
+
+  private readonly estadoDotMap: Record<string, string> = {
+    PENDIENTE: "bg-[#ef6c00]",
+    CONFIRMADA: "bg-[#2e7d32]",
+    ENTREGADA: "bg-[#1565c0]",
+    CANCELADA: "bg-[#ba1a1a]",
+  };
+
+  estadoClasses(estado: string): string {
+    return this.estadoClassesMap[estado] ?? "bg-[#f3f3f3] text-[#4c4546]";
+  }
+
+  estadoDot(estado: string): string {
+    return this.estadoDotMap[estado] ?? "bg-[#4c4546]";
+  }
+
+  openCreate(): void {
+    this.showForm.set(true);
+  }
+
+  closeForm(): void {
+    this.showForm.set(false);
+  }
+
+  openDetail(venta: Venta): void {
+    this.selected.set(venta);
+    this.showDetail.set(true);
+  }
+
+  closeDetail(): void {
+    this.showDetail.set(false);
+    this.selected.set(null);
+  }
+
+  onSave(data: CreateVentaPayload, form: { setSaving: (v: boolean) => void; setError: (m: string | null) => void }): void {
+    this.salesApi.create(data).subscribe({
+      next: () => {
+        this.closeForm();
+        this.loadVentas();
+      },
+      error: (err) => {
+        form.setSaving(false);
+        form.setError((err as { error?: { message?: string } })?.error?.message ?? 'No se pudo registrar la venta.');
+      },
+    });
+  }
+
+  async onConfirmar(venta: Venta): Promise<void> {
+    const confirmado = await this.dialog.confirm({
+      title: 'Confirmar venta',
+      message: `¿Confirmar la venta #${venta.idVenta}? Se descontará el stock de los lotes con vencimiento más próximo.`,
+      confirmText: 'Confirmar',
+    });
+    if (!confirmado) return;
+
+    this.salesApi.confirmar(venta.idVenta).subscribe({
+      next: () => this.loadVentas(),
+      error: (err) =>
+        alert(
+          (err as { error?: { message?: string } })?.error?.message ?? 'No se pudo confirmar la venta.',
+        ),
+    });
+  }
+
+  async onCancelar(venta: Venta): Promise<void> {
+    const confirmado = await this.dialog.confirm({
+      title: 'Cancelar venta',
+      message: `¿Cancelar la venta #${venta.idVenta}? Esta acción no se puede deshacer.`,
+      confirmText: 'Cancelar venta',
+      tone: 'danger',
+    });
+    if (!confirmado) return;
+
+    this.salesApi.cancelar(venta.idVenta).subscribe({
+      next: () => this.loadVentas(),
+      error: (err) =>
+        alert(
+          (err as { error?: { message?: string } })?.error?.message ?? 'No se pudo cancelar la venta.',
+        ),
+    });
+  }
+
+  async onEntregar(venta: Venta): Promise<void> {
+    const confirmado = await this.dialog.confirm({
+      title: 'Entregar venta',
+      message: `¿Marcar la venta #${venta.idVenta} como entregada?`,
+      confirmText: 'Entregar',
+    });
+    if (!confirmado) return;
+
+    this.salesApi.entregar(venta.idVenta).subscribe({
+      next: () => this.loadVentas(),
+      error: (err) =>
+        alert(
+          (err as { error?: { message?: string } })?.error?.message ?? 'No se pudo entregar la venta.',
+        ),
+    });
+  }
+}

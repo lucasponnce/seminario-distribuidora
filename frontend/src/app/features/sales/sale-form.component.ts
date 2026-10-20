@@ -1,0 +1,324 @@
+import { Component, EventEmitter, Output, inject, signal } from "@angular/core";
+import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
+
+import { Producto } from "../../core/models/producto.model";
+import { Cliente } from "../../core/models/cliente.model";
+import { CreateVentaPayload, TIPOS_COMPROBANTE_VENTA } from "../../core/models/venta.model";
+import { ProductsApiService } from "../../core/services/products/products.api.service";
+import { ClientsApiService } from "../../core/services/clients/clients.api.service";
+import { CurrencyArsPipe } from "../shared/pipes/currency-ars.pipe";
+
+@Component({
+  selector: "app-sale-form",
+  standalone: true,
+  imports: [ReactiveFormsModule, CurrencyArsPipe],
+  template: `
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+      <div class="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-lg">
+        <h3 class="mb-6 text-xl font-semibold text-[#1b1b1b]">Nueva venta</h3>
+
+        <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-5">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="idCliente" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4c4546]">
+                Cliente *
+              </label>
+              <select
+                id="idCliente"
+                formControlName="idCliente"
+                class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+                [style.border-color]="(form.get('idCliente')?.touched && form.get('idCliente')?.invalid) ? '#ba1a1a' : ''"
+              >
+                <option value="">Seleccionar...</option>
+                @for (cliente of clientes(); track cliente.idCliente) {
+                  <option [value]="cliente.idCliente">{{ cliente.razonSocial }} — {{ cliente.cuit }}</option>
+                }
+              </select>
+              @if (form.get('idCliente')?.touched && form.get('idCliente')?.hasError('required')) {
+                <p class="mt-1 text-xs text-[#ba1a1a]">Requerido.</p>
+              }
+            </div>
+
+            <div>
+              <label for="tipoComprobante" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4c4546]">
+                Tipo de comprobante *
+              </label>
+              <select
+                id="tipoComprobante"
+                formControlName="tipoComprobante"
+                class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+                [style.border-color]="(form.get('tipoComprobante')?.touched && form.get('tipoComprobante')?.invalid) ? '#ba1a1a' : ''"
+              >
+                <option value="">Seleccionar...</option>
+                @for (tipo of tiposComprobante; track tipo) {
+                  <option [value]="tipo">{{ tipo }}</option>
+                }
+              </select>
+              @if (form.get('tipoComprobante')?.touched && form.get('tipoComprobante')?.hasError('required')) {
+                <p class="mt-1 text-xs text-[#ba1a1a]">Requerido.</p>
+              }
+            </div>
+
+            <div>
+              <label for="fechaHora" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4c4546]">
+                Fecha
+              </label>
+              <input
+                id="fechaHora"
+                type="datetime-local"
+                formControlName="fechaHora"
+                class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+              />
+              <p class="mt-1 text-xs text-[#7e7576]">Si se deja vacía se usa la fecha y hora actual.</p>
+            </div>
+          </div>
+
+          <div class="border-t border-[#e2e2e2] pt-4">
+            <div class="mb-3 flex items-center justify-between">
+              <h4 class="text-sm font-semibold text-[#1b1b1b]">Detalle de productos</h4>
+              <button
+                type="button"
+                (click)="agregarLinea()"
+                class="inline-flex items-center gap-1 rounded-lg bg-[#000000] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#303030]"
+              >
+                <span class="material-symbols-outlined text-sm">add</span>
+                Agregar producto
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-left">
+                <thead>
+                  <tr class="bg-[#f3f3f3] text-[#4c4546]">
+                    <th class="px-3 py-2 text-xs font-semibold uppercase tracking-[0.05em]">Producto *</th>
+                    <th class="px-3 py-2 text-xs font-semibold uppercase tracking-[0.05em]">Cantidad *</th>
+                    <th class="px-3 py-2 text-xs font-semibold uppercase tracking-[0.05em]">Precio unit. *</th>
+                    <th class="px-3 py-2 text-xs font-semibold uppercase tracking-[0.05em]">Subtotal</th>
+                    <th class="w-10 px-3 py-2"></th>
+                  </tr>
+                </thead>
+                <tbody class="text-sm text-[#1b1b1b]" formArrayName="detalles">
+                  @for (linea of lineas.controls; track $index) {
+                    <tr [formGroupName]="$index" class="border-t border-[#e2e2e2]">
+                      <td class="px-3 py-2">
+                        <select
+                          formControlName="idProducto"
+                          (change)="onProductoChange($index)"
+                          class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-2 py-2 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+                          [style.border-color]="(linea.get('idProducto')?.touched && linea.get('idProducto')?.invalid) ? '#ba1a1a' : ''"
+                        >
+                          <option value="">Seleccionar...</option>
+                          @for (prod of productos(); track prod.idProducto) {
+                            <option [value]="prod.idProducto">
+                              {{ prod.codigoInterno }} — {{ prod.descripcion }}
+                            </option>
+                          }
+                        </select>
+                        @if (stockLinea($index) !== null) {
+                          <p class="mt-1 text-[11px] text-[#7e7576]">Stock disponible: {{ stockLinea($index) }}</p>
+                        }
+                        @if (linea.get('cantidad')?.touched && linea.get('cantidad')?.hasError('max')) {
+                          <p class="mt-1 text-[11px] text-[#ba1a1a]">Supera el stock disponible.</p>
+                        }
+                      </td>
+                      <td class="px-3 py-2">
+                        <input
+                          type="number"
+                          formControlName="cantidad"
+                          min="1"
+                          class="w-24 rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-2 py-2 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+                          [style.border-color]="(linea.get('cantidad')?.touched && linea.get('cantidad')?.invalid) ? '#ba1a1a' : ''"
+                        />
+                      </td>
+                      <td class="px-3 py-2">
+                        <input
+                          type="number"
+                          formControlName="precioUnitario"
+                          min="0"
+                          step="0.01"
+                          class="w-28 rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-2 py-2 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+                        />
+                      </td>
+                      <td class="px-3 py-2 font-semibold">
+                        {{ subtotalLinea($index) | currencyArs }}
+                      </td>
+                      <td class="px-3 py-2 text-center">
+                        <button
+                          type="button"
+                          (click)="quitarLinea($index)"
+                          class="rounded p-1 text-[#ba1a1a] transition hover:bg-[#ffebee]"
+                          aria-label="Quitar línea"
+                        >
+                          <span class="material-symbols-outlined text-sm">delete</span>
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <div class="mt-4 flex justify-end">
+              <div class="rounded-lg bg-[#f3f3f3] px-4 py-2 text-right">
+                <span class="text-xs uppercase tracking-[0.05em] text-[#4c4546]">Total estimado: </span>
+                <span class="text-lg font-bold text-[#1b1b1b]">{{ total | currencyArs }}</span>
+              </div>
+            </div>
+          </div>
+
+          @if (errorMessage) {
+            <p class="text-sm text-[#ba1a1a]">{{ errorMessage }}</p>
+          }
+
+          <div class="flex justify-end gap-3 border-t border-[#e2e2e2] pt-4">
+            <button
+              type="button"
+              (click)="onCancel()"
+              class="rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-2.5 text-sm font-medium text-[#1b1b1b] transition hover:bg-[#e8e8e8]"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              [disabled]="form.invalid || isSaving"
+              class="rounded-lg bg-[#000000] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#303030] disabled:opacity-50"
+            >
+              {{ isSaving ? "Guardando..." : "Registrar venta" }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `,
+})
+export class SaleFormComponent {
+  @Output() save = new EventEmitter<CreateVentaPayload>();
+  @Output() cancel = new EventEmitter<void>();
+
+  readonly tiposComprobante = TIPOS_COMPROBANTE_VENTA;
+
+  form: FormGroup;
+  isSaving = false;
+  errorMessage = "";
+
+  clientes = signal<Cliente[]>([]);
+  productos = signal<Producto[]>([]);
+
+  private readonly fb = inject(FormBuilder);
+  private readonly clientsApi = inject(ClientsApiService);
+  private readonly productsApi = inject(ProductsApiService);
+
+  constructor() {
+    this.form = this.fb.group({
+      idCliente: ["" as number | "", [Validators.required]],
+      tipoComprobante: ["" as string, [Validators.required]],
+      fechaHora: [""],
+      detalles: this.fb.array([]),
+    });
+
+    this.clientsApi.getAll().subscribe((clientes) => {
+      this.clientes.set(clientes.filter((c) => c.activo));
+    });
+
+    this.productsApi.getAll().subscribe((prods) => {
+      this.productos.set(prods.filter((p) => p.activo));
+    });
+
+    this.agregarLinea();
+  }
+
+  get lineas(): FormArray {
+    return this.form.get("detalles") as FormArray;
+  }
+
+  agregarLinea(): void {
+    this.lineas.push(
+      this.fb.group({
+        idProducto: ["" as number | "", [Validators.required]],
+        cantidad: [1, [Validators.required, Validators.min(1)]],
+        precioUnitario: [0, [Validators.required, Validators.min(0)]],
+      }),
+    );
+  }
+
+  quitarLinea(index: number): void {
+    if (this.lineas.length === 1) {
+      this.lineas.clear();
+      this.agregarLinea();
+      return;
+    }
+    this.lineas.removeAt(index);
+  }
+
+  onProductoChange(index: number): void {
+    const linea = this.lineas.at(index);
+    const producto = this.productos().find(
+      (p) => p.idProducto === Number(linea.get("idProducto")?.value),
+    );
+
+    if (!producto) {
+      linea.get("cantidad")?.setValidators([Validators.required, Validators.min(1)]);
+      linea.get("cantidad")?.updateValueAndValidity();
+      return;
+    }
+
+    linea.get("precioUnitario")?.setValue(Number(producto.precioVentaMayorista));
+    linea.get("cantidad")?.setValidators([
+      Validators.required,
+      Validators.min(1),
+      Validators.max(producto.stockActual),
+    ]);
+    linea.get("cantidad")?.updateValueAndValidity();
+  }
+
+  stockLinea(index: number): number | null {
+    const idProducto = Number(this.lineas.at(index).get("idProducto")?.value);
+    if (!idProducto) return null;
+    return this.productos().find((p) => p.idProducto === idProducto)?.stockActual ?? null;
+  }
+
+  subtotalLinea(index: number): number {
+    const linea = this.lineas.at(index);
+    const cantidad = Number(linea.get("cantidad")?.value ?? 0);
+    const precio = Number(linea.get("precioUnitario")?.value ?? 0);
+    return cantidad * precio;
+  }
+
+  get total(): number {
+    return this.lineas.controls.reduce((acc, _, i) => acc + this.subtotalLinea(i), 0);
+  }
+
+  onSubmit(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    this.isSaving = true;
+    this.errorMessage = "";
+    const v = this.form.getRawValue();
+
+    this.save.emit({
+      idCliente: Number(v.idCliente),
+      tipoComprobante: v.tipoComprobante,
+      fechaHora: v.fechaHora ? new Date(v.fechaHora).toISOString() : undefined,
+      detalles: v.detalles.map((d: Record<string, number | string>) => ({
+        idProducto: Number(d["idProducto"]),
+        cantidad: Number(d["cantidad"]),
+        precioUnitario: Number(d["precioUnitario"]),
+      })),
+    });
+  }
+
+  setSaving(value: boolean): void {
+    this.isSaving = value;
+  }
+
+  setError(message: string | null): void {
+    this.errorMessage = message ?? "";
+  }
+
+  onCancel(): void {
+    this.cancel.emit();
+  }
+}

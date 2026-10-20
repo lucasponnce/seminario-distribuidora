@@ -53,6 +53,8 @@ export const routes: Routes = [
       },
       {
         path: 'ventas',
+        canActivate: [roleGuard],
+        data: { roles: ['administrador', 'vendedor', 'encargado_stock'] },
         loadComponent: () => import('./features/sales/sales.component').then((m) => m.SalesComponent),
       },
       {
