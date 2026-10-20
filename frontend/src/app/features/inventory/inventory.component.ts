@@ -37,6 +37,32 @@ import { AdjustFormComponent } from './adjust-form.component';
         }
       </div>
 
+      <!-- Pestañas de vistas -->
+      <div class="flex flex-wrap gap-2">
+        @for (tab of tabs; track tab.id) {
+          <button
+            (click)="vistaTab.set(tab.id)"
+            class="inline-flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-semibold transition"
+            [ngClass]="
+              vistaTab() === tab.id
+                ? 'border-[#000000] bg-[#000000] text-white'
+                : 'border-[#e2e2e2] bg-white text-[#4c4546] hover:bg-[#f3f3f3]'
+            "
+          >
+            <span class="material-symbols-outlined text-sm">{{ tab.icono }}</span>
+            {{ tab.label }}
+            @if (tab.id === 'alertas' && alertasStock().length > 0) {
+              <span
+                class="inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold"
+                [ngClass]="vistaTab() === tab.id ? 'bg-white text-[#ba1a1a]' : 'bg-[#ba1a1a] text-white'"
+              >
+                {{ alertasStock().length }}
+              </span>
+            }
+          </button>
+        }
+      </div>
+
       <!-- Indicadores generales -->
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div class="rounded-xl border border-[#e2e2e2] bg-white p-5 shadow-sm">
@@ -56,8 +82,9 @@ import { AdjustFormComponent } from './adjust-form.component';
         </div>
       </div>
 
-      <!-- RF-26 / CU-38: alertas de stock mínimo -->
-      <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-sm">
+      @if (vistaTab() === 'alertas') {
+        <!-- RF-26 / CU-38: alertas de stock mínimo -->
+        <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-sm">
         <div class="mb-4 flex items-center gap-2">
           <span class="material-symbols-outlined text-[#ba1a1a]">warning</span>
           <h3 class="text-base font-semibold text-[#1b1b1b]">Productos con stock mínimo alcanzado</h3>
@@ -94,7 +121,9 @@ import { AdjustFormComponent } from './adjust-form.component';
           </div>
         }
       </div>
+      }
 
+      @if (vistaTab() === 'resumen') {
       <!-- Resumen de stock por producto -->
       <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-sm">
         <div class="mb-5 flex flex-wrap items-center gap-3">
@@ -162,7 +191,9 @@ import { AdjustFormComponent } from './adjust-form.component';
           </table>
         </div>
       </div>
+      }
 
+      @if (vistaTab() === 'historial') {
       <!-- RF-25 / CU-40: historial de movimientos -->
       <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-sm">
         <h3 class="mb-4 text-base font-semibold text-[#1b1b1b]">Historial de movimientos de stock</h3>
@@ -302,6 +333,7 @@ import { AdjustFormComponent } from './adjust-form.component';
           </div>
         </div>
       </div>
+      }
 
       @if (showForm()) {
         <app-adjust-form
@@ -329,6 +361,13 @@ export class InventoryComponent implements OnInit {
   readonly page = signal(1);
   readonly limit = 25;
   readonly showForm = signal(false);
+
+  readonly tabs = [
+    { id: 'resumen' as const, label: 'Resumen de stock', icono: 'inventory_2' },
+    { id: 'alertas' as const, label: 'Alertas de stock', icono: 'warning' },
+    { id: 'historial' as const, label: 'Historial de movimientos', icono: 'swap_horiz' },
+  ];
+  readonly vistaTab = signal<'resumen' | 'alertas' | 'historial'>('resumen');
 
   readonly productosActivos = computed(
     () => this.productos().filter((p) => p.activo).length,
