@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Output, inject, signal } from '@angular/core';
 import { NgClass } from '@angular/common';
 import {
   AbstractControl,
@@ -20,6 +20,14 @@ function deltaValidator(control: AbstractControl): ValidationErrors | null {
   const value = Number(raw);
   if (!Number.isInteger(value)) return { entero: true };
   if (value === 0) return { cero: true };
+  return null;
+}
+
+/** No permite motivo vacío ni solo espacios (RN-05) */
+function motivoObligatorioValidator(control: AbstractControl): ValidationErrors | null {
+  const raw = control.value;
+  if (raw === null || raw === undefined) return { required: true };
+  if (typeof raw === 'string' && raw.trim() === '') return { required: true };
   return null;
 }
 
@@ -142,7 +150,7 @@ function deltaValidator(control: AbstractControl): ValidationErrors | null {
             </button>
             <button
               type="submit"
-              [disabled]="form.invalid || isSaving"
+              [disabled]="form.invalid || isSaving || (stockResultante !== null && stockResultante < 0)"
               class="rounded-lg bg-[#000000] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#303030] disabled:opacity-50"
             >
               {{ isSaving ? 'Aplicando...' : 'Registrar ajuste' }}
@@ -165,12 +173,13 @@ export class AdjustFormComponent {
 
   private readonly fb = inject(FormBuilder);
   private readonly productsApi = inject(ProductsApiService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   constructor() {
     this.form = this.fb.group({
       idProducto: ['' as number | '', [Validators.required]],
       cantidad: [null as number | null, [Validators.required, deltaValidator]],
-      motivo: ['', [Validators.required, Validators.maxLength(300)]],
+      motivo: ['', [Validators.required, motivoObligatorioValidator, Validators.maxLength(300)]],
     });
 
     this.productsApi.getAll().subscribe({
@@ -201,9 +210,14 @@ export class AdjustFormComponent {
 
   onSubmit(): void {
     this.form.markAllAsTouched();
+    const motivoControl = this.form.get('motivo');
     // El motivo sólo con espacios no es válido (RN-05); el backend también lo rechaza
-    const motivo = String(this.form.get('motivo')?.value ?? '').trim();
+    const motivo = String(motivoControl?.value ?? '').trim();
     if (this.form.invalid || !motivo) {
+      if (motivoControl && motivo === '') {
+        motivoControl.setErrors({ ...(motivoControl.errors || {}), required: true });
+        motivoControl.markAsTouched();
+      }
       return;
     }
 
@@ -220,13 +234,30 @@ export class AdjustFormComponent {
 
   setSaving(value: boolean): void {
     this.isSaving = value;
+    this.cdr.markForCheck();
   }
 
   setError(message: string | null): void {
     this.errorMessage = message ?? '';
+    this.cdr.markForCheck();
+  }
+
+  resetState(): void {
+    this.isSaving = false;
+    this.errorMessage = '';
+    this.cdr.markForCheck();
+  }
+
+  markError(message: string | null): void {
+    this.isSaving = false;
+    this.errorMessage = message ?? 'No se pudo registrar el ajuste.';
+    this.cdr.markForCheck();
   }
 
   onCancel(): void {
+    this.isSaving = false;
+    this.errorMessage = '';
+    this.cdr.markForCheck();
     this.cancel.emit();
   }
 }

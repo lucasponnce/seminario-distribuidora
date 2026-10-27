@@ -1,6 +1,8 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe, NgClass } from '@angular/common';
+import { Subscription } from 'rxjs';
+import { finalize } from 'rxjs/operators';
 
 import { Producto } from '../../core/models/producto.model';
 import {
@@ -345,7 +347,7 @@ import { AdjustFormComponent } from './adjust-form.component';
     </section>
   `,
 })
-export class InventoryComponent implements OnInit {
+export class InventoryComponent implements OnInit, OnDestroy {
   private readonly stockApi = inject(StockApiService);
   private readonly productsApi = inject(ProductsApiService);
   private readonly authService = inject(AuthService);
@@ -362,9 +364,11 @@ export class InventoryComponent implements OnInit {
   readonly limit = 25;
   readonly showForm = signal(false);
 
+  private movimientosSub?: Subscription;
+
   readonly tabs = [
     { id: 'resumen' as const, label: 'Resumen de stock', icono: 'inventory_2' },
-    { id: 'alertas' as const, label: 'Alertas de stock', icono: 'warning' },
+    { id: 'alertas' as const, label: 'Stock mínimo alcanzado', icono: 'warning' },
     { id: 'historial' as const, label: 'Historial de movimientos', icono: 'swap_horiz' },
   ];
   readonly vistaTab = signal<'resumen' | 'alertas' | 'historial'>('resumen');
@@ -392,6 +396,10 @@ export class InventoryComponent implements OnInit {
     this.loadMovimientos();
   }
 
+  ngOnDestroy(): void {
+    this.movimientosSub?.unsubscribe();
+  }
+
   get totalPages(): number {
     return Math.max(1, Math.ceil(this.totalMovimientos() / this.limit));
   }
@@ -407,6 +415,17 @@ export class InventoryComponent implements OnInit {
   }
 
   loadMovimientos(): void {
+    // Cancelar request anterior para evitar condición de carrera entre filtros
+    this.movimientosSub?.unsubscribe();
+
+    if (this.filtroDesde && this.filtroHasta && this.filtroDesde > this.filtroHasta) {
+      this.movimientos.set([]);
+      this.totalMovimientos.set(0);
+      this.page.set(1);
+      alert('El rango de fechas es inválido. La fecha "Desde" no puede ser mayor que "Hasta".');
+      return;
+    }
+
     const params: FindMovimientosParams = { page: this.page(), limit: this.limit };
 
     const idProducto = Number(this.filtroProducto);
@@ -419,7 +438,7 @@ export class InventoryComponent implements OnInit {
       params.hasta = new Date(`${this.filtroHasta}T23:59:59.999`).toISOString();
     }
 
-    this.stockApi.getMovimientos(params).subscribe({
+    this.movimientosSub = this.stockApi.getMovimientos(params).subscribe({
       next: (pagina) => {
         // Si el filtro dejó la página fuera de rango, volvemos a la primera
         if (pagina.items.length === 0 && pagina.total > 0 && pagina.page > 1) {
@@ -566,7 +585,12 @@ export class InventoryComponent implements OnInit {
 
   async onSave(
     data: CreateAjusteStockPayload,
-    form: { setSaving: (v: boolean) => void; setError: (m: string | null) => void },
+    form: {
+      setSaving: (v: boolean) => void;
+      setError: (m: string | null) => void;
+      resetState?: () => void;
+      markError?: (m: string | null) => void;
+    },
   ): Promise<void> {
     const producto = this.productos().find((p) => p.idProducto === data.idProducto);
     const stockActual = producto?.stockActual ?? 0;
@@ -583,23 +607,37 @@ export class InventoryComponent implements OnInit {
       tone: data.cantidad < 0 ? 'danger' : 'default',
     });
     if (!confirmado) {
-      form.setSaving(false);
+      form.setSaving?.(false);
+      form.resetState?.();
       return;
     }
 
-    this.stockApi.ajustar(data).subscribe({
-      next: () => {
-        this.closeForm();
-        this.loadProductos();
-        this.loadMovimientos();
-      },
-      error: (err) => {
-        form.setSaving(false);
-        form.setError(
-          (err as { error?: { message?: string } })?.error?.message ??
-            'No se pudo registrar el ajuste.',
-        );
-      },
-    });
+    this.stockApi
+      .ajustar(data)
+      .pipe(
+        finalize(() => {
+          form.setSaving?.(false);
+        }),
+      )
+      .subscribe({
+        next: () => {
+          form.resetState?.();
+          this.closeForm();
+          this.loadProductos();
+          this.loadMovimientos();
+        },
+        error: (err) => {
+          const msg =
+            (err as { error?: { message?: string } })?.error?.message ??
+            (err as { message?: string })?.message ??
+            'No se pudo registrar el ajuste.';
+          if (form.markError) {
+            form.markError(msg);
+          } else {
+            form.resetState?.();
+            form.setError?.(msg);
+          }
+        },
+      });
   }
 }
