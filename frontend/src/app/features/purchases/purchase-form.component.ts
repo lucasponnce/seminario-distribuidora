@@ -117,6 +117,7 @@ import { CurrencyArsPipe } from "../shared/pipes/currency-ars.pipe";
                       <td class="px-3 py-2">
                         <select
                           formControlName="idProducto"
+                          (change)="onProductoChange($index)"
                           class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-2 py-2 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
                         >
                           <option value="">Seleccionar...</option>
@@ -261,6 +262,17 @@ export class PurchaseFormComponent {
         fechaVencimiento: ["", [Validators.required]],
       }),
     );
+  }
+
+  onProductoChange(index: number): void {
+    const linea = this.lineas.at(index);
+    const idProducto = Number(linea.get("idProducto")?.value);
+    const producto = this.productos().find((p) => p.idProducto === idProducto);
+    if (!producto) return;
+
+    linea.patchValue({
+      precioCosto: Number(producto.precioCosto),
+    });
   }
 
   quitarLinea(index: number): void {
