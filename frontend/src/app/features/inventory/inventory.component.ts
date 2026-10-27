@@ -500,12 +500,19 @@ export class InventoryComponent implements OnInit, OnDestroy {
   // Formateo
   // ---------------------------------------------------------------
   formatFechaHora(value: string): string {
-    if (!value) return '—';
-    const iso = value.slice(0, 10);
-    const hora = value.slice(11, 16);
-    const [y, m, d] = iso.split('-');
-    return `${d}/${m}/${y} ${hora}`;
+    if (!value) return "—";
+    const date = new Date(value);
+    if (isNaN(date.getTime())) return "—";
+
+    const d = String(date.getDate()).padStart(2, "0");
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const y = date.getFullYear();
+    const h = String(date.getHours()).padStart(2, "0");
+    const min = String(date.getMinutes()).padStart(2, "0");
+
+    return `${d}/${m}/${y} ${h}:${min}`;
   }
+
 
   formatReferencia(mov: MovimientoStock): string {
     if (!mov.referenciaId) return 'Sin referencia (ajuste manual)';
