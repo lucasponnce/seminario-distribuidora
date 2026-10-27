@@ -4,6 +4,7 @@ services:
     container_name: distribuidora_db
     restart: always
     environment:
+      TZ: America/Argentina/Buenos_Aires
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
@@ -22,6 +23,7 @@ services:
       - postgres
     command: sh -c "./node_modules/.bin/prisma migrate deploy && ./node_modules/.bin/prisma generate && node prisma/load-seed.js && npm run start:dev"
     environment:
+      TZ: America/Argentina/Buenos_Aires
       NODE_ENV: ${NODE_ENV}
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET}

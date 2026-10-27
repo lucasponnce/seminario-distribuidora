@@ -13,6 +13,7 @@ export class PrismaService
   constructor() {
     const pool = new Pool({
       connectionString: process.env.DATABASE_URL,
+      options: '-c timezone=America/Argentina/Buenos_Aires',
     });
 
     const adapter = new PrismaPg(pool);

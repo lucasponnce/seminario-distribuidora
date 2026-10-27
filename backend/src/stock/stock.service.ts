@@ -70,6 +70,7 @@ export class StockService {
           stockNuevo,
           motivo: dto.motivo.trim(),
           referenciaId: null,
+          fechaHora: new Date(),
         },
         include: INCLUIR_MOVIMIENTO,
       });

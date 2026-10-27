@@ -1,4 +1,5 @@
 import 'dotenv/config';
+process.env.TZ = 'America/Argentina/Buenos_Aires';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';

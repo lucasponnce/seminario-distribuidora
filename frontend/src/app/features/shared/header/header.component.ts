@@ -20,11 +20,12 @@ import { AuthService } from '../../../core/auth/auth.service';
             <span class="text-sm font-semibold text-on-background">{{ userName }}</span>
             <span class="text-label-caps text-on-surface-variant">{{ userRole }}</span>
           </div>
-          <img
-            alt="Avatar de usuario"
-            class="h-10 w-10 rounded-full border border-outline-variant object-cover"
-            src="assets/admin-avatar.png"
-          />
+          <span
+            class="material-symbols-outlined flex h-10 w-10 items-center justify-center rounded-full border border-outline-variant text-on-surface-variant"
+            aria-label="Avatar de usuario"
+          >
+            account_circle
+          </span>
         </div>
       </div>
     </header>
