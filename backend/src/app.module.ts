@@ -11,6 +11,7 @@ import { LotesModule } from './lotes/lotes.module';
 import { PurchasesModule } from './purchases/purchases.module';
 import { SalesModule } from './sales/sales.module';
 import { StockModule } from './stock/stock.module';
+import { ReturnsModule } from './returns/returns.module';
 import { MailModule } from './mail/mail.module';
 
 @Module({
@@ -30,6 +31,7 @@ import { MailModule } from './mail/mail.module';
     PurchasesModule,
     SalesModule,
     StockModule,
+    ReturnsModule,
     MailModule,
   ],
 })

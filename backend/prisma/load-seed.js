@@ -32,6 +32,15 @@ function normalizarReglasDeNegocio(client) {
        AND EXISTS (SELECT 1 FROM "Venta" v
                     WHERE v.id_venta = "MovimientoStock".referencia_id);
 
+    -- RF-32 / RN-11: los reingresos por devolución venían etiquetados como COMPRA.
+    -- El Excel no trae el lote, por eso estos movimientos históricos quedan sin id_lote.
+    UPDATE "MovimientoStock"
+       SET tipo_operacion = 'DEVOLUCION'
+     WHERE tipo_operacion = 'COMPRA'
+       AND motivo LIKE 'Reingreso por Devolución #%'
+       AND EXISTS (SELECT 1 FROM "Devolucion" d
+                     WHERE d.id_devolucion = "MovimientoStock".referencia_id);
+
     -- RN-09: el stock actual es la suma de las cantidades de los lotes activos.
     -- La diferencia entre el stock que trae el Excel y el que dicen los lotes se
     -- registra como un ajuste, con motivo (RN-05) y sin referencia (RN-11). Así la
