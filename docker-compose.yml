@@ -21,7 +21,7 @@ services:
     restart: always
     depends_on:
       - postgres
-    command: sh -c "./node_modules/.bin/prisma migrate deploy && ./node_modules/.bin/prisma generate && node prisma/load-seed.js && npm run start:dev"
+    command: sh -c "rm -rf /app/src/generated/prisma && ./node_modules/.bin/prisma migrate deploy && ./node_modules/.bin/prisma generate && node prisma/load-seed.js && npm run start:dev"
     environment:
       TZ: America/Argentina/Buenos_Aires
       NODE_ENV: ${NODE_ENV}
@@ -41,6 +41,7 @@ services:
       WHATSAPP_API_VERSION: ${WHATSAPP_API_VERSION}
       WHATSAPP_TEST_TEMPLATE: ${WHATSAPP_TEST_TEMPLATE}
       WHATSAPP_TEST_TEMPLATE_LANG: ${WHATSAPP_TEST_TEMPLATE_LANG}
+      WHATSAPP_ALERT_TO: ${WHATSAPP_ALERT_TO}
     ports:
       - "${PORT}:3000"
     volumes:

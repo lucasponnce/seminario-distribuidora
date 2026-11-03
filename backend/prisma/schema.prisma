@@ -81,6 +81,7 @@ model Usuario {
   apellido  String   @db.VarChar(100)
   email     String   @unique @db.VarChar(100)
   username  String   @unique @db.VarChar(50)
+  telefono  String?  @db.VarChar(20)
   /// Hash bcrypt
   password  String   @db.VarChar(255)
   rol       Rol

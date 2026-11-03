@@ -2,9 +2,11 @@ import {
   IsEmail,
   IsEnum,
   IsNotEmpty,
+  IsOptional,
   IsString,
-  MinLength,
+  Matches,
   MaxLength,
+  MinLength,
 } from 'class-validator';
 import { Rol } from '../../generated/prisma/client';
 
@@ -34,4 +36,13 @@ export class CreateUserDto {
   @IsEnum(Rol)
   @IsNotEmpty()
   rol!: Rol;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  @Matches(/^\+?[\d\s\-()]{8,20}$/, {
+    message:
+      'El teléfono solo puede contener números, espacios, guiones, paréntesis y el prefijo +',
+  })
+  telefono?: string;
 }

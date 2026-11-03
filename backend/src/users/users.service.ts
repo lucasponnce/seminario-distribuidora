@@ -43,6 +43,7 @@ export class UsersService {
           apellido: true,
           email: true,
           username: true,
+          telefono: true,
           rol: true,
           activo: true,
           fechaAlta: true,
@@ -67,6 +68,7 @@ export class UsersService {
         apellido: true,
         email: true,
         username: true,
+        telefono: true,
         rol: true,
         activo: true,
         fechaAlta: true,
@@ -84,6 +86,7 @@ export class UsersService {
         apellido: true,
         email: true,
         username: true,
+        telefono: true,
         rol: true,
         activo: true,
         fechaAlta: true,
@@ -116,9 +119,7 @@ export class UsersService {
     if (esBajaLogica) {
       // Un usuario no puede darse de baja a sí mismo
       if (idUsuarioActual === id) {
-        throw new ConflictException(
-          'No podés desactivar tu propio usuario.',
-        );
+        throw new ConflictException('No podés desactivar tu propio usuario.');
       }
 
       // No se puede dejar el sistema sin ningún administrador activo
@@ -169,6 +170,7 @@ export class UsersService {
           apellido: true,
           email: true,
           username: true,
+          telefono: true,
           rol: true,
           activo: true,
           fechaAlta: true,
