@@ -53,3 +53,17 @@ export interface CreateAjusteStockPayload {
   /** Obligatorio (RN-05) */
   motivo: string;
 }
+
+
+/** RF-26 / CU-38: producto activo con stock actual <= stock mínimo */
+export interface AlertaStockMinimo extends Producto {
+  /** stockMinimo - stockActual */
+  faltante: number;
+  sinStock: boolean;
+}
+
+export interface AlertasStockMinimoResponse {
+  total: number;
+  sinStock: number;
+  items: AlertaStockMinimo[];
+}

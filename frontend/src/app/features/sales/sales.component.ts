@@ -6,6 +6,7 @@ import { CreateVentaPayload, Venta } from '../../core/models/venta.model';
 import { SalesApiService } from '../../core/services/sales/sales.api.service';
 import { DialogService } from '../../core/services/dialog/dialog.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { AlertasStockService } from '../../core/services/stock/alertas-stock.service';
 import { CurrencyArsPipe } from '../shared/pipes/currency-ars.pipe';
 import { SaleFormComponent } from './sale-form.component';
 import { ProductsApiService } from "../../core/services/products/products.api.service";
@@ -333,6 +334,7 @@ export class SalesComponent implements OnInit {
   private readonly productsApi = inject(ProductsApiService);
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(DialogService);
+  private readonly alertasService = inject(AlertasStockService);
 
   readonly isVendedor = this.authService.getCurrentUser()?.role === 'vendedor';
   readonly allVentas = signal<Venta[]>([]);
@@ -489,6 +491,7 @@ export class SalesComponent implements OnInit {
         this.isConfirming.set(false);
         this.closeConfirmModal();
         this.loadVentas();
+        this.alertasService.refresh();
       },
       error: (err) => {
         this.isConfirming.set(false);

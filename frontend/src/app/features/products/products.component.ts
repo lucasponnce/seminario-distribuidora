@@ -84,6 +84,9 @@ import { ProductFormComponent } from "./product-form.component";
                       class="font-semibold"
                       [ngClass]="prod.stockActual <= prod.stockMinimo ? 'text-[#ba1a1a]' : 'text-[#1b1b1b]'"
                     >
+                      @if (prod.stockActual <= prod.stockMinimo) {
+                        <span class="material-symbols-outlined mr-1 align-middle text-base" title="Stock mínimo alcanzado" aria-label="Stock mínimo alcanzado">warning</span>
+                      }
                       {{ prod.stockActual }}
                     </span>
                   </td>

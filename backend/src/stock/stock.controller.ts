@@ -39,4 +39,12 @@ export class StockController {
   findMovimientos(@Query() dto: FindMovimientosDto) {
     return this.stockService.findMovimientos(dto);
   }
+
+  // RF-26 / CU-38: alertas de stock mínimo alcanzado
+  @UseGuards(RolesGuard)
+  @Roles(Rol.ADMINISTRADOR, Rol.ENCARGADO_STOCK)
+  @Get('alertas/stock-minimo')
+  findAlertasStockMinimo() {
+    return this.stockService.findAlertasStockMinimo();
+  }
 }

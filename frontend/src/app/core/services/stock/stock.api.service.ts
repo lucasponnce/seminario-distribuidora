@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environments';
 import {
+  AlertasStockMinimoResponse,
   CreateAjusteStockPayload,
   FindMovimientosParams,
   MovimientoStock,
@@ -35,5 +36,12 @@ export class StockApiService {
   // RF-24 / CU-37: ajuste de stock (sólo encargado de stock)
   ajustar(payload: CreateAjusteStockPayload): Observable<MovimientoStock> {
     return this.http.post<MovimientoStock>(`${this.baseUrl}/ajustes`, payload);
+  }
+
+  // RF-26 / CU-38: alertas de stock mínimo (admin y encargado de stock)
+  getAlertasStockMinimo(): Observable<AlertasStockMinimoResponse> {
+    return this.http.get<AlertasStockMinimoResponse>(
+      `${this.baseUrl}/alertas/stock-minimo`,
+    );
   }
 }

@@ -28,6 +28,30 @@ const INCLUIR_MOVIMIENTO = {
 export class StockService {
   constructor(private readonly prisma: PrismaService) {}
 
+  // RF-26 / CU-38 / RN-02: productos activos con stock actual <= stock mínimo
+  async findAlertasStockMinimo() {
+    const productos = await this.prisma.producto.findMany({
+      where: {
+        activo: true,
+        stockActual: { lte: this.prisma.producto.fields.stockMinimo },
+      },
+      include: { categoria: true },
+      orderBy: [{ stockActual: 'asc' }, { codigoInterno: 'asc' }],
+    });
+
+    const items = productos.map((p) => ({
+      ...p,
+      faltante: p.stockMinimo - p.stockActual,
+      sinStock: p.stockActual === 0,
+    }));
+
+    return {
+      total: items.length,
+      sinStock: items.filter((p) => p.sinStock).length,
+      items,
+    };
+  }
+
   async ajustar(dto: CreateAjusteStockDto, usuario: AuthenticatedUser) {
     // RN-05: el motivo es obligatorio (defensa además de la validación del DTO)
     if (!dto.motivo?.trim()) {

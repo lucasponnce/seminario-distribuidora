@@ -10,6 +10,7 @@ import {
 import { ReturnsApiService } from '../../core/services/returns/returns.api.service';
 import { extractReturnsErrorMessage } from '../../core/services/returns/returns-error.util';
 import { AuthService } from '../../core/auth/auth.service';
+import { AlertasStockService } from '../../core/services/stock/alertas-stock.service';
 import { ReturnFormComponent } from './return-form.component';
 import { ReturnReviewComponent } from './return-review.component';
 
@@ -261,6 +262,7 @@ import { ReturnReviewComponent } from './return-review.component';
 export class ReturnsComponent implements OnInit {
   private readonly returnsApi = inject(ReturnsApiService);
   private readonly authService = inject(AuthService);
+  private readonly alertasService = inject(AlertasStockService);
 
   readonly isEncargado = this.authService.getCurrentUser()?.role === 'encargado_devolucion';
   readonly allDevoluciones = signal<Devolucion[]>([]);
@@ -420,6 +422,7 @@ export class ReturnsComponent implements OnInit {
       next: () => {
         this.closeReview();
         this.loadDevoluciones();
+        this.alertasService.refresh();
       },
       error: (err) => {
         review.setError(extractReturnsErrorMessage(err, 'No se pudo registrar la revisión.'));

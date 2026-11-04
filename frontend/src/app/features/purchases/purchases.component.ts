@@ -6,6 +6,7 @@ import { Compra, CreateCompraPayload } from '../../core/models/compra.model';
 import { PurchasesApiService } from '../../core/services/purchases/purchases.api.service';
 import { DialogService } from '../../core/services/dialog/dialog.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { AlertasStockService } from '../../core/services/stock/alertas-stock.service';
 import { CurrencyArsPipe } from '../shared/pipes/currency-ars.pipe';
 import { PurchaseFormComponent } from './purchase-form.component';
 
@@ -210,6 +211,7 @@ export class PurchasesComponent implements OnInit {
   private readonly purchasesApi = inject(PurchasesApiService);
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(DialogService);
+  private readonly alertasService = inject(AlertasStockService);
 
   readonly isReadOnly = this.authService.getCurrentUser()?.role === 'administrador';
   readonly allCompras = signal<Compra[]>([]);
@@ -327,7 +329,10 @@ export class PurchasesComponent implements OnInit {
     if (!confirmado) return;
 
     this.purchasesApi.confirmar(compra.idCompra).subscribe({
-      next: () => this.loadCompras(),
+      next: () => {
+        this.loadCompras();
+        this.alertasService.refresh();
+      },
       error: (err) =>
         alert(
           (err as { error?: { message?: string } })?.error?.message ?? 'No se pudo confirmar la compra.',

@@ -1,6 +1,7 @@
 import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe, NgClass } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 
@@ -15,6 +16,7 @@ import { ProductsApiService } from '../../core/services/products/products.api.se
 import { StockApiService } from '../../core/services/stock/stock.api.service';
 import { DialogService } from '../../core/services/dialog/dialog.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { AlertasStockService } from '../../core/services/stock/alertas-stock.service';
 import { AdjustFormComponent } from './adjust-form.component';
 
 @Component({
@@ -114,7 +116,7 @@ import { AdjustFormComponent } from './adjust-form.component';
                     <td class="px-3 py-3 text-right font-semibold text-[#ba1a1a]">{{ prod.stockActual }}</td>
                     <td class="px-3 py-3 text-right">{{ prod.stockMinimo }}</td>
                     <td class="px-3 py-3 text-right font-semibold">
-                      {{ prod.stockMinimo - prod.stockActual }}
+                      {{ prod.faltante }}
                     </td>
                   </tr>
                 }
@@ -352,6 +354,8 @@ export class InventoryComponent implements OnInit, OnDestroy {
   private readonly productsApi = inject(ProductsApiService);
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(DialogService);
+  private readonly alertasService = inject(AlertasStockService);
+  private readonly route = inject(ActivatedRoute);
 
   // RF-24: sólo el encargado de stock registra ajustes; el admin sólo consulta
   readonly isEncargado = this.authService.getCurrentUser()?.role === 'encargado_stock';
@@ -376,10 +380,8 @@ export class InventoryComponent implements OnInit, OnDestroy {
   readonly productosActivos = computed(
     () => this.productos().filter((p) => p.activo).length,
   );
-  // RF-26 / RN-02: productos activos cuyo stock alcanzó o bajó del mínimo
-  readonly alertasStock = computed(() =>
-    this.productos().filter((p) => p.activo && p.stockActual <= p.stockMinimo),
-  );
+  // RF-26 / RN-02: alertas provistas por el servicio compartido (fuente única)
+  readonly alertasStock = this.alertasService.alertas;
 
   // Filtros del historial
   filtroProducto = '';
@@ -392,6 +394,10 @@ export class InventoryComponent implements OnInit, OnDestroy {
   incluirInactivos = false;
 
   ngOnInit(): void {
+    if (this.route.snapshot.queryParamMap.get('tab') === 'alertas') {
+      this.vistaTab.set('alertas');
+    }
+    this.alertasService.refresh();
     this.loadProductos();
     this.loadMovimientos();
   }
@@ -632,6 +638,7 @@ export class InventoryComponent implements OnInit, OnDestroy {
           this.closeForm();
           this.loadProductos();
           this.loadMovimientos();
+          this.alertasService.refresh();
         },
         error: (err) => {
           const msg =
