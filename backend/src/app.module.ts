@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { ScheduleModule } from '@nestjs/schedule';
+import { NotificationsModule } from './notifications/notifications.module';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { PrismaModule } from './prisma/prisma.module';
 import { UsersModule } from './users/users.module';
@@ -21,6 +23,7 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
       throttlers: [{ ttl: 60000, limit: 5 }],
       errorMessage: 'Demasiados intentos. Intente más tarde.',
     }),
+    ScheduleModule.forRoot(),
     PrismaModule,
     UsersModule,
     AuthModule,
@@ -35,6 +38,7 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
     ReturnsModule,
     MailModule,
     WhatsappModule,
+    NotificationsModule,
   ],
 })
 export class AppModule {}
