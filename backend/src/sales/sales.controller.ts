@@ -35,14 +35,14 @@ export class SalesController {
 
   // RF-20: administrador, vendedor y encargado de stock consultan ventas
   @UseGuards(RolesGuard)
-  @Roles(Rol.ADMINISTRADOR, Rol.VENDEDOR, Rol.ENCARGADO_STOCK)
+  @Roles(Rol.ADMINISTRADOR, Rol.VENDEDOR, Rol.ENCARGADO_STOCK, Rol.ENCARGADO_DEVOLUCION)
   @Get()
   findAll() {
     return this.salesService.findAll();
   }
 
   @UseGuards(RolesGuard)
-  @Roles(Rol.ADMINISTRADOR, Rol.VENDEDOR, Rol.ENCARGADO_STOCK)
+  @Roles(Rol.ADMINISTRADOR, Rol.VENDEDOR, Rol.ENCARGADO_STOCK, Rol.ENCARGADO_DEVOLUCION)
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.salesService.findOne(id);

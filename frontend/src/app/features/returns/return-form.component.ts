@@ -27,24 +27,30 @@ import { SalesApiService } from '../../core/services/sales/sales.api.service';
               <label for="idVenta" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4c4546]">
                 Venta *
               </label>
-              <select
-                id="idVenta"
-                formControlName="idVenta"
-                (change)="onSaleChange($any($event.target).value)"
-                class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000] disabled:cursor-not-allowed disabled:opacity-70"
-                [style.border-color]="(form.get('idVenta')?.touched && form.get('idVenta')?.invalid) ? '#ba1a1a' : ''"
-              >
-                <option value="">Seleccionar...</option>
-                @for (venta of ventas(); track venta.idVenta) {
-                  <option [value]="venta.idVenta">
-                    #{{ venta.idVenta }} · {{ venta.numeroComprobante }} · {{ venta.cliente?.razonSocial ?? 'Cliente #' + venta.idCliente }}
-                  </option>
+              @if (isEdit) {
+                <div class="rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm font-medium text-[#1b1b1b]">
+                  #{{ devolucion?.idVenta }} · {{ devolucion?.venta?.numeroComprobante ?? selectedSale?.numeroComprobante }} · {{ devolucion?.venta?.cliente?.razonSocial ?? selectedSale?.cliente?.razonSocial }}
+                </div>
+              } @else {
+                <select
+                  id="idVenta"
+                  formControlName="idVenta"
+                  (change)="onSaleChange($any($event.target).value)"
+                  class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000] disabled:cursor-not-allowed disabled:opacity-70"
+                  [style.border-color]="(form.get('idVenta')?.touched && form.get('idVenta')?.invalid) ? '#ba1a1a' : ''"
+                >
+                  <option value="">Seleccionar...</option>
+                  @for (venta of ventas(); track venta.idVenta) {
+                    <option [value]="venta.idVenta">
+                      #{{ venta.idVenta }} · {{ venta.numeroComprobante }} · {{ venta.cliente?.razonSocial ?? 'Cliente #' + venta.idCliente }}
+                    </option>
+                  }
+                </select>
+                @if (form.get('idVenta')?.touched && form.get('idVenta')?.hasError('required')) {
+                  <p class="mt-1 text-xs text-[#ba1a1a]">Seleccioná la venta asociada a la devolución.</p>
                 }
-              </select>
-              @if (form.get('idVenta')?.touched && form.get('idVenta')?.hasError('required')) {
-                <p class="mt-1 text-xs text-[#ba1a1a]">Seleccioná la venta asociada a la devolución.</p>
+                <p class="mt-1 text-xs text-[#7e7576]">Solo se listan ventas confirmadas o entregadas.</p>
               }
-              <p class="mt-1 text-xs text-[#7e7576]">Solo se listan ventas confirmadas o entregadas.</p>
             </div>
 
             <div>
@@ -212,7 +218,12 @@ export class ReturnFormComponent implements OnInit {
   ngOnInit(): void {
     this.salesApi.getAll().subscribe({
       next: (ventas) => {
-        this.ventas.set(ventas.filter((venta) => venta.estado === 'CONFIRMADA' || venta.estado === 'ENTREGADA'));
+        const ventasOrdenadas = ventas
+          .filter((v) => v.estado === 'CONFIRMADA' || v.estado === 'ENTREGADA' || v.idVenta === this.devolucion?.idVenta)
+          .sort((a, b) => b.idVenta - a.idVenta);
+
+        this.ventas.set(ventasOrdenadas);
+
         if (this.devolucion) {
           this.setupEdit(this.devolucion);
         }
