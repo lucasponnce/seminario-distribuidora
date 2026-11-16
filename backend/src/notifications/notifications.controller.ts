@@ -11,8 +11,9 @@ import { NotificationsService } from './notifications.service';
 export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
+  /** Dispara el digest por WhatsApp a los Encargados de Stock. */
   @Post('alertas')
   dispararAlertas() {
-    return this.notificationsService.enviarDigestDiario();
+    return this.notificationsService.enviarDigestWhatsapp();
   }
 }
