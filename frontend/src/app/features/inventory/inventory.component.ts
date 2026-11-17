@@ -17,6 +17,7 @@ import { StockApiService } from '../../core/services/stock/stock.api.service';
 import { DialogService } from '../../core/services/dialog/dialog.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { AlertasStockService } from '../../core/services/stock/alertas-stock.service';
+import { AlertasVencimientoService } from '../../core/services/lotes/alertas-vencimiento.service';
 import { AdjustFormComponent } from './adjust-form.component';
 
 @Component({
@@ -41,7 +42,7 @@ import { AdjustFormComponent } from './adjust-form.component';
         }
       </div>
 
-      <!-- Pestañas de vistas -->
+      <!-- Pestañas de vistas (sin badges numéricos) -->
       <div class="flex flex-wrap gap-2">
         @for (tab of tabs; track tab.id) {
           <button
@@ -55,28 +56,32 @@ import { AdjustFormComponent } from './adjust-form.component';
           >
             <span class="material-symbols-outlined text-sm">{{ tab.icono }}</span>
             {{ tab.label }}
-            @if (tab.id === 'alertas' && alertasStock().length > 0) {
-              <span
-                class="inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold"
-                [ngClass]="vistaTab() === tab.id ? 'bg-white text-[#ba1a1a]' : 'bg-[#ba1a1a] text-white'"
-              >
-                {{ alertasStock().length }}
-              </span>
-            }
           </button>
         }
       </div>
 
-      <!-- Indicadores generales -->
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <!-- Indicadores generales (números gris neutro, bordes dinámicos con alerta) -->
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-xl border border-[#e2e2e2] bg-white p-5 shadow-sm">
           <p class="text-xs font-semibold uppercase tracking-[0.05em] text-[#4c4546]">Productos activos</p>
           <p class="mt-2 text-2xl font-bold text-[#1b1b1b]">{{ productosActivos() }}</p>
         </div>
-        <div class="rounded-xl border border-[#e2e2e2] bg-white p-5 shadow-sm">
+        <div
+          class="rounded-xl bg-white p-5 shadow-sm transition"
+          [ngClass]="alertasStock().length > 0 ? 'border-2 border-[#dc2626]' : 'border border-[#e2e2e2]'"
+        >
           <p class="text-xs font-semibold uppercase tracking-[0.05em] text-[#4c4546]">Stock bajo o en mínimo</p>
-          <p class="mt-2 text-2xl font-bold" [ngClass]="alertasStock().length > 0 ? 'text-[#ba1a1a]' : 'text-[#2e7d32]'">
+          <p class="mt-2 text-2xl font-bold text-[#1b1b1b]">
             {{ alertasStock().length }}
+          </p>
+        </div>
+        <div
+          class="rounded-xl bg-white p-5 shadow-sm transition"
+          [ngClass]="alertasVencimiento().length > 0 ? 'border-2 border-[#eab308]' : 'border border-[#e2e2e2]'"
+        >
+          <p class="text-xs font-semibold uppercase tracking-[0.05em] text-[#4c4546]">Lotes próx. a vencer</p>
+          <p class="mt-2 text-2xl font-bold text-[#1b1b1b]">
+            {{ alertasVencimiento().length }}
           </p>
         </div>
         <div class="rounded-xl border border-[#e2e2e2] bg-white p-5 shadow-sm">
@@ -125,6 +130,63 @@ import { AdjustFormComponent } from './adjust-form.component';
           </div>
         }
       </div>
+      }
+
+      @if (vistaTab() === 'vencimientos') {
+        <!-- RF-28 / CU-39: alertas de vencimiento próximo -->
+        <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-sm">
+          <div class="mb-4 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[#ef6c00]">event_busy</span>
+              <h3 class="text-base font-semibold text-[#1b1b1b]">Lotes próximos a vencer o vencidos</h3>
+            </div>
+            <span class="text-xs text-[#7e7576]">Criterio FEFO · 7 días de anticipación (RN 04)</span>
+          </div>
+
+          @if (alertasVencimiento().length === 0) {
+            <p class="py-4 text-center text-sm text-[#4c4546]">No hay lotes activos próximos a vencer ni vencidos en depósito.</p>
+          } @else {
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr class="bg-[#f3f3f3] text-[#4c4546]">
+                    <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Producto</th>
+                    <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">N.º de lote</th>
+                    <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em] text-right">Cantidad</th>
+                    <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Vencimiento</th>
+                    <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Plazo</th>
+                    <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Estado</th>
+                  </tr>
+                </thead>
+                <tbody class="text-[#1b1b1b]">
+                  @for (item of alertasVencimiento(); track item.lote.idLote) {
+                    <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
+                      <td class="px-3 py-3">
+                        <div class="font-semibold">{{ item.lote.producto?.descripcion ?? 'Producto #' + item.lote.idProducto }}</div>
+                        <div class="font-mono text-xs text-[#7e7576]">{{ item.lote.producto?.codigoInterno }}</div>
+                      </td>
+                      <td class="px-3 py-3 font-mono text-xs font-semibold">{{ item.lote.numeroLote }}</td>
+                      <td class="px-3 py-3 text-right font-semibold">{{ item.lote.cantidad }}</td>
+                      <td class="px-3 py-3 whitespace-nowrap">{{ formatFechaLote(item.lote.fechaVencimiento) }}</td>
+                      <td class="px-3 py-3 font-semibold" [ngClass]="item.dias < 0 ? 'text-[#ba1a1a]' : 'text-[#ef6c00]'">
+                        {{ item.diasTexto }}
+                      </td>
+                      <td class="px-3 py-3">
+                        <span
+                          class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                          [ngClass]="item.dias < 0 ? 'bg-[#ffebee] text-[#ba1a1a]' : 'bg-[#fff3e0] text-[#ef6c00]'"
+                        >
+                          <span class="h-1.5 w-1.5 rounded-full" [ngClass]="item.dias < 0 ? 'bg-[#ba1a1a]' : 'bg-[#ef6c00]'"></span>
+                          {{ item.dias < 0 ? 'Vencido' : 'Próximo a vencer' }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
       }
 
       @if (vistaTab() === 'resumen') {
@@ -355,6 +417,7 @@ export class InventoryComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(DialogService);
   private readonly alertasService = inject(AlertasStockService);
+  private readonly alertasVencimientoService = inject(AlertasVencimientoService);
   private readonly route = inject(ActivatedRoute);
 
   // RF-24: sólo el encargado de stock registra ajustes; el admin sólo consulta
@@ -373,15 +436,17 @@ export class InventoryComponent implements OnInit, OnDestroy {
   readonly tabs = [
     { id: 'resumen' as const, label: 'Resumen de stock', icono: 'inventory_2' },
     { id: 'alertas' as const, label: 'Stock mínimo alcanzado', icono: 'warning' },
+    { id: 'vencimientos' as const, label: 'Lotes próximos a vencer', icono: 'event_busy' },
     { id: 'historial' as const, label: 'Historial de movimientos', icono: 'swap_horiz' },
   ];
-  readonly vistaTab = signal<'resumen' | 'alertas' | 'historial'>('resumen');
+  readonly vistaTab = signal<'resumen' | 'alertas' | 'vencimientos' | 'historial'>('resumen');
 
   readonly productosActivos = computed(
     () => this.productos().filter((p) => p.activo).length,
   );
   // RF-26 / RN-02: alertas provistas por el servicio compartido (fuente única)
-  readonly alertasStock = this.alertasService.alertas;
+    readonly alertasStock = this.alertasService.alertas;
+  readonly alertasVencimiento = this.alertasVencimientoService.alertas;
 
   // Filtros del historial
   filtroProducto = '';
@@ -394,9 +459,11 @@ export class InventoryComponent implements OnInit, OnDestroy {
   incluirInactivos = false;
 
   ngOnInit(): void {
-    if (this.route.snapshot.queryParamMap.get('tab') === 'alertas') {
-      this.vistaTab.set('alertas');
+    const tabParam = this.route.snapshot.queryParamMap.get('tab');
+    if (tabParam === 'alertas' || tabParam === 'vencimientos') {
+      this.vistaTab.set(tabParam);
     }
+    this.alertasVencimientoService.refresh();
     this.alertasService.refresh();
     this.loadProductos();
     this.loadMovimientos();
@@ -653,5 +720,11 @@ export class InventoryComponent implements OnInit, OnDestroy {
           }
         },
       });
+  }
+
+  formatFechaLote(fecha: string): string {
+    if (!fecha) return '—';
+    const [y, m, d] = fecha.slice(0, 10).split('-');
+    return `${d}/${m}/${y}`;
   }
 }
