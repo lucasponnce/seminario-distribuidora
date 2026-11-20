@@ -7,6 +7,7 @@ import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { CategoriesModule } from './categories/categories.module';
 import { ProductsModule } from './products/products.module';
+import { HistorialPreciosModule } from './historial-precios/historial-precios.module';
 import { ClientsModule } from './clients/clients.module';
 import { ProvidersModule } from './providers/providers.module';
 import { LotesModule } from './lotes/lotes.module';
@@ -29,6 +30,7 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
     AuthModule,
     CategoriesModule,
     ProductsModule,
+    HistorialPreciosModule,
     ClientsModule,
     ProvidersModule,
     LotesModule,

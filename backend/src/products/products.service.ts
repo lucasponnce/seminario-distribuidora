@@ -4,12 +4,18 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { HistorialPreciosService } from '../historial-precios/historial-precios.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
+import { AuthenticatedUser } from '../auth/jwt.strategy';
+import { Prisma } from '../generated/prisma/client';
 
 @Injectable()
 export class ProductsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly historialPreciosService: HistorialPreciosService,
+  ) {}
 
   // Creamos el producto
   async create(dto: CreateProductDto) {
@@ -64,7 +70,7 @@ export class ProductsService {
   }
 
   // Actualizamos un producto
-  async update(id: number, dto: UpdateProductDto) {
+  async update(id: number, dto: UpdateProductDto, usuario: AuthenticatedUser) {
     // Buscamos sin filtrar por activo para permitir reactivar productos dados de baja
     const producto = await this.prisma.producto.findUnique({
       where: { idProducto: id },
@@ -101,10 +107,46 @@ export class ProductsService {
       id,
     );
 
+    // RF-38 / RN-06: detectamos si cambió algún precio para registrar el historial.
+    const cambioPrecio =
+      (dto.precioCosto !== undefined &&
+        Number(producto.precioCosto) !== Number(dto.precioCosto)) ||
+      (dto.precioVenta !== undefined &&
+        Number(producto.precioVenta) !== Number(dto.precioVenta)) ||
+      (dto.precioVentaMayorista !== undefined &&
+        Number(producto.precioVentaMayorista) !==
+          Number(dto.precioVentaMayorista));
+
     try {
-      return await this.prisma.producto.update({
-        where: { idProducto: id },
-        data: { ...dto, fechaUltimaActualizacion: new Date() },
+      return await this.prisma.$transaction(async (tx) => {
+        const actualizado = await tx.producto.update({
+          where: { idProducto: id },
+          data: { ...dto, fechaUltimaActualizacion: new Date() },
+        });
+
+        if (cambioPrecio) {
+          await this.historialPreciosService.registrar(tx, {
+            idProducto: id,
+            idUsuario: usuario.idUsuario,
+            precioCostoAnterior: Number(producto.precioCosto),
+            precioCostoNuevo:
+              dto.precioCosto !== undefined
+                ? Number(dto.precioCosto)
+                : Number(producto.precioCosto),
+            precioVentaAnterior: Number(producto.precioVenta),
+            precioVentaNuevo:
+              dto.precioVenta !== undefined
+                ? Number(dto.precioVenta)
+                : Number(producto.precioVenta),
+            precioMayoristaAnterior: Number(producto.precioVentaMayorista),
+            precioMayoristaNuevo:
+              dto.precioVentaMayorista !== undefined
+                ? Number(dto.precioVentaMayorista)
+                : Number(producto.precioVentaMayorista),
+          });
+        }
+
+        return actualizado;
       });
     } catch (error) {
       if (esErrorDuplicadoDePrisma(error)) {
