@@ -84,6 +84,12 @@ export class SidebarComponent {
       roles: ['administrador', 'encargado_stock'],
     },
     { label: 'Reportes', path: '/reportes', icon: 'bar_chart' },
+    {
+      label: 'Trazabilidad y auditoría',
+      path: '/trazabilidad',
+      icon: 'history',
+      roles: ['administrador', 'encargado_stock'],
+    },
     { label: 'Proveedores', path: '/proveedores', icon: 'conveyor_belt' },
     { label: 'Clientes', path: '/clientes', icon: 'group' },
     {

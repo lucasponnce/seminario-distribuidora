@@ -89,6 +89,17 @@ export const routes: Routes = [
         path: 'proveedores',
         loadComponent: () => import('./features/providers/providers.component').then((m) => m.ProvidersComponent),
       },
+      {
+        path: 'trazabilidad',
+        canActivate: [roleGuard],
+        data: { roles: ['administrador', 'encargado_stock'] },
+        loadComponent: () => import('./features/trazabilidad/trazabilidad.component').then((m) => m.TrazabilidadComponent),
+      },
+      {
+        path: 'auditoria',
+        redirectTo: 'trazabilidad',
+        pathMatch: 'full',
+      },
     ],
   },
   { path: '**', redirectTo: '/login' },
