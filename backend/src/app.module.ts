@@ -15,6 +15,7 @@ import { PurchasesModule } from './purchases/purchases.module';
 import { SalesModule } from './sales/sales.module';
 import { StockModule } from './stock/stock.module';
 import { ReturnsModule } from './returns/returns.module';
+import { ReportsModule } from './reports/reports.module';
 import { MailModule } from './mail/mail.module';
 import { WhatsappModule } from './whatsapp/whatsapp.module';
 
@@ -38,6 +39,7 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
     SalesModule,
     StockModule,
     ReturnsModule,
+    ReportsModule,
     MailModule,
     WhatsappModule,
     NotificationsModule,
