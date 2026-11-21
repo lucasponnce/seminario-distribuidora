@@ -18,6 +18,7 @@ import { ReturnsModule } from './returns/returns.module';
 import { ReportsModule } from './reports/reports.module';
 import { MailModule } from './mail/mail.module';
 import { WhatsappModule } from './whatsapp/whatsapp.module';
+import { StatisticsModule } from './statistics/statistics.module';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
     MailModule,
     WhatsappModule,
     NotificationsModule,
+    StatisticsModule,
   ],
 })
 export class AppModule {}
