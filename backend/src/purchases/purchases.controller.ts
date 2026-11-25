@@ -22,7 +22,6 @@ import { Rol } from '../generated/prisma/client';
 export class PurchasesController {
   constructor(private readonly purchasesService: PurchasesService) {}
 
-  // RFQ-12: sólo el encargado de stock registra compras
   @UseGuards(RolesGuard)
   @Roles(Rol.ENCARGADO_STOCK)
   @Post()
@@ -30,7 +29,6 @@ export class PurchasesController {
     return this.purchasesService.create(dto, usuario);
   }
 
-  // RFQ-15: administrador y encargado de stock consultan compras
   @UseGuards(RolesGuard)
   @Roles(Rol.ADMINISTRADOR, Rol.ENCARGADO_STOCK)
   @Get()
@@ -45,7 +43,6 @@ export class PurchasesController {
     return this.purchasesService.findOne(id);
   }
 
-  // RFQ-17 / RFQ-18: al confirmar se actualiza el stock y se registran los movimientos
   @UseGuards(RolesGuard)
   @Roles(Rol.ENCARGADO_STOCK)
   @Patch(':id/confirmar')

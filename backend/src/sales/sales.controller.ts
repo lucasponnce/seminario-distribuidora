@@ -22,7 +22,6 @@ import { Rol } from '../generated/prisma/client';
 export class SalesController {
   constructor(private readonly salesService: SalesService) {}
 
-  // RF-19: sólo el vendedor registra ventas
   @UseGuards(RolesGuard)
   @Roles(Rol.VENDEDOR)
   @Post()
