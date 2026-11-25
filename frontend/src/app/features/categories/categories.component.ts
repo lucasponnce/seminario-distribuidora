@@ -5,12 +5,16 @@ import { NgClass } from '@angular/common';
 import { Categoria } from '../../core/models/categoria.model';
 import { CategoriesApiService } from '../../core/services/categories/categories.api.service';
 import { DialogService } from '../../core/services/dialog/dialog.service';
+import { extractErrorMessage } from '../../core/utils/api-error.util';
+import { toggleEntidadActiva } from '../../core/utils/crud.util';
+import { filtrarEntidades } from '../../core/utils/filter.util';
+import { StatusBadgeComponent } from '../shared/status-badge/status-badge.component';
 import { CategoryFormComponent } from './category-form.component';
 
 @Component({
   selector: 'app-categories',
   standalone: true,
-  imports: [FormsModule, NgClass, CategoryFormComponent],
+  imports: [FormsModule, NgClass, StatusBadgeComponent, CategoryFormComponent],
   template: `
     <section class="mx-auto max-w-7xl space-y-6">
       <div class="flex items-end justify-between">
@@ -69,16 +73,10 @@ import { CategoryFormComponent } from './category-form.component';
                   <td class="px-4 py-4 font-semibold">{{ cat.nombre }}</td>
                   <td class="px-4 py-4 text-[#4c4546]">{{ cat.descripcion || '—' }}</td>
                   <td class="px-4 py-4">
-                    <span
-                      class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                      [ngClass]="cat.activo ? 'bg-[#e8f5e9] text-[#2e7d32]' : 'bg-[#fff3e0] text-[#ef6c00]'"
-                    >
-                      <span
-                        class="h-1.5 w-1.5 rounded-full"
-                        [ngClass]="cat.activo ? 'bg-[#2e7d32]' : 'bg-[#ef6c00]'"
-                      ></span>
-                      {{ cat.activo ? 'Activo' : 'Inactivo' }}
-                    </span>
+                    <app-status-badge
+                      [label]="cat.activo ? 'Activo' : 'Inactivo'"
+                      [tone]="cat.activo ? 'success' : 'warning'"
+                    />
                   </td>
                   <td class="px-4 py-4">
                     <div class="flex items-center gap-1">
@@ -151,20 +149,15 @@ export class CategoriesComponent implements OnInit {
   }
 
   filterCategories(): void {
-    const term = this.searchTerm.toLowerCase();
-    const estado = this.estadoFilter;
-    this.filteredCategories.set(this.allCategories().filter(
-      (cat) => {
-        if (estado === 'activos' && !cat.activo) return false;
-        if (estado === 'inactivos' && cat.activo) return false;
-        return (
-          cat.nombre.toLowerCase().includes(term) ||
-          (cat.descripcion?.toLowerCase().includes(term) ?? false)
-        );
-      }
-    ).sort(
-      (a, b) => Number(b.activo) - Number(a.activo) || a.nombre.localeCompare(b.nombre),
-    ));
+    this.filteredCategories.set(
+      filtrarEntidades(
+        this.allCategories(),
+        this.searchTerm,
+        this.estadoFilter,
+        (cat) => [cat.nombre, cat.descripcion],
+        (a, b) => a.nombre.localeCompare(b.nombre),
+      ),
+    );
   }
 
   openForm(cat: Categoria | null = null): void {
@@ -189,24 +182,18 @@ export class CategoriesComponent implements OnInit {
         this.closeForm();
         this.loadCategories();
       },
-      error: (err) => this.formError.set(err?.error?.message ?? "No se pudo guardar la categoría."),
+      error: (err) => this.formError.set(extractErrorMessage(err, "No se pudo guardar la categoría.")),
     });
   }
 
-  async toggleActivo(cat: Categoria): Promise<void> {
-    if (cat.activo) {
-      const ok = await this.dialog.confirm({
-        title: "Dar de baja categoría",
-        message: `¿Está seguro de dar de baja la categoría "${cat.nombre}"?`,
-        confirmText: "Dar de baja",
-        tone: "danger",
-      });
-      if (!ok) return;
-    }
-
-    this.categoriesApi.update(cat.idCategoria, { activo: !cat.activo }).subscribe({
-      next: () => this.loadCategories(),
-      error: (err) => alert(err?.error?.message ?? "No se pudo actualizar la categoría."),
+  toggleActivo(cat: Categoria): Promise<void> {
+    return toggleEntidadActiva(this.dialog, {
+      activo: cat.activo,
+      confirmTitle: "Dar de baja categoría",
+      confirmMessage: `¿Está seguro de dar de baja la categoría "${cat.nombre}"?`,
+      request$: () => this.categoriesApi.update(cat.idCategoria, { activo: !cat.activo }),
+      onSuccess: () => this.loadCategories(),
+      errorFallback: "No se pudo actualizar la categoría.",
     });
   }
 }

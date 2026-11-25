@@ -1,10 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 
-import { AuthService } from '../../auth/auth.service';
+import { AlertasPollingBase } from '../alertas-polling.base';
 import { Lote } from '../../models/lote.model';
 import { LotesApiService } from './lotes.api.service';
-
-const POLLING_MS = 60_000;
 
 export interface AlertaLoteVencimiento {
   lote: Lote;
@@ -13,24 +11,15 @@ export interface AlertaLoteVencimiento {
 }
 
 @Injectable({ providedIn: 'root' })
-export class AlertasVencimientoService {
+export class AlertasVencimientoService extends AlertasPollingBase {
   private readonly lotesApi = inject(LotesApiService);
-  private readonly auth = inject(AuthService);
 
   readonly alertas = signal<AlertaLoteVencimiento[]>([]);
   readonly total = computed(() => this.alertas().length);
   readonly vencidos = computed(() => this.alertas().filter((a) => a.dias < 0).length);
 
-  readonly habilitado = computed(() => {
-    const rol = this.auth.user()?.role;
-    return rol === 'administrador' || rol === 'encargado_stock';
-  });
-
-  private timer?: ReturnType<typeof setInterval>;
-  private readonly onFocus = () => this.refresh();
-
   refresh(): void {
-    if (!this.habilitado() || !this.auth.isAuthenticated()) {
+    if (!this.canFetch()) {
       this.alertas.set([]);
       return;
     }
@@ -62,20 +51,5 @@ export class AlertasVencimientoService {
       },
       error: () => this.alertas.set([]),
     });
-  }
-
-  iniciarPolling(): void {
-    this.detenerPolling();
-    this.refresh();
-    this.timer = setInterval(() => this.refresh(), POLLING_MS);
-    window.addEventListener('focus', this.onFocus);
-  }
-
-  detenerPolling(): void {
-    if (this.timer) {
-      clearInterval(this.timer);
-      this.timer = undefined;
-    }
-    window.removeEventListener('focus', this.onFocus);
   }
 }

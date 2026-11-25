@@ -67,7 +67,8 @@ export const routes: Routes = [
       },
       {
         path: 'reportes',
-        loadComponent: () => import('./features/reports/reports.component').then((m) => m.ReportsComponent),
+        redirectTo: 'dashboard',
+        pathMatch: 'full',
       },
       {
         path: 'devoluciones',

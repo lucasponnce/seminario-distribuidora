@@ -1,10 +1,9 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DecimalPipe, NgClass } from '@angular/common';
+import { DatePipe, DecimalPipe, NgClass } from '@angular/common';
 
 import { Producto } from '../../core/models/producto.model';
 import {
-  CreateAjusteStockPayload,
   FindMovimientosParams,
   MovimientoStock,
   TipoMovimientoStock,
@@ -14,11 +13,13 @@ import { ProductsApiService } from '../../core/services/products/products.api.se
 import { StockApiService } from '../../core/services/stock/stock.api.service';
 import { HistorialPreciosApiService } from '../../core/services/historial-precios/historial-precios.api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { PaginationComponent } from '../shared/pagination/pagination.component';
+import { StatusBadgeComponent, toneForEstado } from '../shared/status-badge/status-badge.component';
 
 @Component({
   selector: 'app-trazabilidad',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, NgClass],
+  imports: [FormsModule, DatePipe, DecimalPipe, NgClass, PaginationComponent, StatusBadgeComponent],
   template: `
     <section class="mx-auto max-w-7xl space-y-6">
       <div class="flex items-end justify-between">
@@ -118,19 +119,16 @@ import { AuthService } from '../../core/auth/auth.service';
               <tbody class="text-[#1b1b1b]">
                 @for (mov of movimientos(); track mov.idMovimiento) {
                   <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
-                    <td class="px-3 py-4 whitespace-nowrap text-xs">{{ formatFechaHora(mov.fechaHora) }}</td>
+                    <td class="px-3 py-4 whitespace-nowrap text-xs">{{ (mov.fechaHora | date:'dd/MM/yyyy HH:mm') ?? '—' }}</td>
                     <td class="px-3 py-4">
                       <div class="font-semibold">{{ mov.producto?.descripcion ?? 'Producto #' + mov.idProducto }}</div>
                       <div class="font-mono text-xs text-[#7e7576]">{{ mov.producto?.codigoInterno }}</div>
                     </td>
                     <td class="px-3 py-4">
-                      <span
-                        class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                        [ngClass]="tipoClase(mov.tipoOperacion)"
-                      >
-                        <span class="h-1.5 w-1.5 rounded-full" [ngClass]="tipoPunto(mov.tipoOperacion)"></span>
-                        {{ tipoEtiqueta(mov.tipoOperacion) }}
-                      </span>
+                      <app-status-badge
+                        [label]="tipoEtiqueta(mov.tipoOperacion)"
+                        [tone]="toneForEstado(mov.tipoOperacion)"
+                      />
                     </td>
                     <td
                       class="px-3 py-4 text-right font-semibold"
@@ -163,27 +161,13 @@ import { AuthService } from '../../core/auth/auth.service';
             </table>
           </div>
 
-          <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2e2e2] pt-4">
-            <p class="text-xs text-[#4c4546]">
-              {{ totalMovimientos() | number }} movimientos · Página {{ pageStock() }} de {{ totalPagesStock }}
-            </p>
-            <div class="flex gap-2">
-              <button
-                (click)="paginaAnteriorStock()"
-                [disabled]="pageStock() <= 1"
-                class="rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-2 text-sm font-medium text-[#1b1b1b] transition hover:bg-[#e8e8e8] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Anterior
-              </button>
-              <button
-                (click)="paginaSiguienteStock()"
-                [disabled]="pageStock() >= totalPagesStock"
-                class="rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-2 text-sm font-medium text-[#1b1b1b] transition hover:bg-[#e8e8e8] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Siguiente
-              </button>
-            </div>
-          </div>
+          <app-pagination
+            [total]="totalMovimientos()"
+            [page]="pageStock()"
+            [limit]="limit"
+            unitLabel="movimientos"
+            (pageChange)="pageStock.set($event); loadMovimientos()"
+          />
         </div>
       }
 
@@ -246,7 +230,7 @@ import { AuthService } from '../../core/auth/auth.service';
               <tbody class="text-[#1b1b1b]">
                 @for (h of historial(); track h.idHistorial) {
                   <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
-                    <td class="px-3 py-4 whitespace-nowrap text-xs">{{ formatFechaHora(h.fechaHora) }}</td>
+                    <td class="px-3 py-4 whitespace-nowrap text-xs">{{ (h.fechaHora | date:'dd/MM/yyyy HH:mm') ?? '—' }}</td>
                     <td class="px-3 py-4">
                       <div class="font-semibold">{{ h.producto?.descripcion ?? 'Producto #' + h.idProducto }}</div>
                       <div class="font-mono text-xs text-[#7e7576]">{{ h.producto?.codigoInterno }}</div>
@@ -276,27 +260,13 @@ import { AuthService } from '../../core/auth/auth.service';
             </table>
           </div>
 
-          <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2e2e2] pt-4">
-            <p class="text-xs text-[#4c4546]">
-              {{ totalHistorial() | number }} registros · Página {{ pagePrecio() }} de {{ totalPagesPrecio }}
-            </p>
-            <div class="flex gap-2">
-              <button
-                (click)="paginaAnteriorPrecio()"
-                [disabled]="pagePrecio() <= 1"
-                class="rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-2 text-sm font-medium text-[#1b1b1b] transition hover:bg-[#e8e8e8] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Anterior
-              </button>
-              <button
-                (click)="paginaSiguientePrecio()"
-                [disabled]="pagePrecio() >= totalPagesPrecio"
-                class="rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-2 text-sm font-medium text-[#1b1b1b] transition hover:bg-[#e8e8e8] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Siguiente
-              </button>
-            </div>
-          </div>
+          <app-pagination
+            [total]="totalHistorial()"
+            [page]="pagePrecio()"
+            [limit]="limit"
+            unitLabel="registros"
+            (pageChange)="pagePrecio.set($event); loadHistorial()"
+          />
         </div>
       }
     </section>
@@ -321,6 +291,7 @@ export class TrazabilidadComponent implements OnInit {
   readonly pagePrecio = signal(1);
 
   readonly vistaTab = signal<'stock' | 'precios'>('stock');
+  readonly toneForEstado = toneForEstado;
 
   get tabs(): { id: 'stock' | 'precios'; label: string; icono: string }[] {
     const base: { id: 'stock' | 'precios'; label: string; icono: string }[] = [
@@ -354,26 +325,37 @@ export class TrazabilidadComponent implements OnInit {
     }
   }
 
-  get totalPagesStock(): number {
-    return Math.max(1, Math.ceil(this.totalMovimientos() / this.limit));
-  }
-
-  get totalPagesPrecio(): number {
-    return Math.max(1, Math.ceil(this.totalHistorial() / this.limit));
-  }
-
-  // ---------- Stock ----------
-  loadMovimientos(): void {
-    if (this.filtroDesdeStock && this.filtroHastaStock && this.filtroDesdeStock > this.filtroHastaStock) {
+  private buildBaseParams(
+    page: number,
+    producto: string,
+    desde: string,
+    hasta: string,
+  ): { page: number; limit: number; idProducto?: number; desde?: string; hasta?: string } | null {
+    if (desde && hasta && desde > hasta) {
       alert('El rango de fechas es inválido.');
-      return;
+      return null;
     }
-    const params: FindMovimientosParams = { page: this.pageStock(), limit: this.limit };
-    const idProducto = Number(this.filtroProductoStock);
+    const params: { page: number; limit: number; idProducto?: number; desde?: string; hasta?: string } = {
+      page,
+      limit: this.limit,
+    };
+    const idProducto = Number(producto);
     if (idProducto) params.idProducto = idProducto;
+    if (desde) params.desde = new Date(`${desde}T00:00:00`).toISOString();
+    if (hasta) params.hasta = new Date(`${hasta}T23:59:59.999`).toISOString();
+    return params;
+  }
+
+  loadMovimientos(): void {
+    const base = this.buildBaseParams(
+      this.pageStock(),
+      this.filtroProductoStock,
+      this.filtroDesdeStock,
+      this.filtroHastaStock,
+    );
+    if (!base) return;
+    const params: FindMovimientosParams = base;
     if (this.filtroTipoStock) params.tipo = this.filtroTipoStock as TipoMovimientoStock;
-    if (this.filtroDesdeStock) params.desde = new Date(`${this.filtroDesdeStock}T00:00:00`).toISOString();
-    if (this.filtroHastaStock) params.hasta = new Date(`${this.filtroHastaStock}T23:59:59.999`).toISOString();
 
     this.stockApi.getMovimientos(params).subscribe({
       next: (pagina) => {
@@ -398,29 +380,14 @@ export class TrazabilidadComponent implements OnInit {
     this.aplicarFiltrosStock();
   }
 
-  paginaAnteriorStock(): void {
-    if (this.pageStock() <= 1) return;
-    this.pageStock.update((p) => p - 1);
-    this.loadMovimientos();
-  }
-
-  paginaSiguienteStock(): void {
-    if (this.pageStock() >= this.totalPagesStock) return;
-    this.pageStock.update((p) => p + 1);
-    this.loadMovimientos();
-  }
-
-  // ---------- Precios ----------
   loadHistorial(): void {
-    if (this.filtroDesdePrecio && this.filtroHastaPrecio && this.filtroDesdePrecio > this.filtroHastaPrecio) {
-      alert('El rango de fechas es inválido.');
-      return;
-    }
-    const params: FindHistorialPreciosParams = { page: this.pagePrecio(), limit: this.limit };
-    const idProducto = Number(this.filtroProductoPrecio);
-    if (idProducto) params.idProducto = idProducto;
-    if (this.filtroDesdePrecio) params.desde = new Date(`${this.filtroDesdePrecio}T00:00:00`).toISOString();
-    if (this.filtroHastaPrecio) params.hasta = new Date(`${this.filtroHastaPrecio}T23:59:59.999`).toISOString();
+    const params: FindHistorialPreciosParams | null = this.buildBaseParams(
+      this.pagePrecio(),
+      this.filtroProductoPrecio,
+      this.filtroDesdePrecio,
+      this.filtroHastaPrecio,
+    );
+    if (!params) return;
 
     this.historialApi.getAll(params).subscribe({
       next: (pagina) => {
@@ -444,31 +411,6 @@ export class TrazabilidadComponent implements OnInit {
     this.aplicarFiltrosPrecio();
   }
 
-  paginaAnteriorPrecio(): void {
-    if (this.pagePrecio() <= 1) return;
-    this.pagePrecio.update((p) => p - 1);
-    this.loadHistorial();
-  }
-
-  paginaSiguientePrecio(): void {
-    if (this.pagePrecio() >= this.totalPagesPrecio) return;
-    this.pagePrecio.update((p) => p + 1);
-    this.loadHistorial();
-  }
-
-  // ---------- Formateo ----------
-  formatFechaHora(value: string): string {
-    if (!value) return '—';
-    const date = new Date(value);
-    if (isNaN(date.getTime())) return '—';
-    const d = String(date.getDate()).padStart(2, '0');
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const y = date.getFullYear();
-    const h = String(date.getHours()).padStart(2, '0');
-    const min = String(date.getMinutes()).padStart(2, '0');
-    return `${d}/${m}/${y} ${h}:${min}`;
-  }
-
   formatMoney(value: number | null): string {
     if (value === null || value === undefined) return '—';
     return `$${Number(value).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -486,26 +428,6 @@ export class TrazabilidadComponent implements OnInit {
       DEVOLUCION: 'Devolución',
     };
     return `${prefijos[mov.tipoOperacion] ?? ''} #${mov.referenciaId}`;
-  }
-
-  tipoClase(tipo: TipoMovimientoStock): string {
-    const map: Record<TipoMovimientoStock, string> = {
-      VENTA: 'bg-[#ffebee] text-[#ba1a1a]',
-      COMPRA: 'bg-[#e8f5e9] text-[#2e7d32]',
-      AJUSTE: 'bg-[#fff3e0] text-[#ef6c00]',
-      DEVOLUCION: 'bg-[#e3f2fd] text-[#1565c0]',
-    };
-    return map[tipo] ?? 'bg-[#f3f3f3] text-[#4c4546]';
-  }
-
-  tipoPunto(tipo: TipoMovimientoStock): string {
-    const map: Record<TipoMovimientoStock, string> = {
-      VENTA: 'bg-[#ba1a1a]',
-      COMPRA: 'bg-[#2e7d32]',
-      AJUSTE: 'bg-[#ef6c00]',
-      DEVOLUCION: 'bg-[#1565c0]',
-    };
-    return map[tipo] ?? 'bg-[#4c4546]';
   }
 
   tipoEtiqueta(tipo: TipoMovimientoStock): string {

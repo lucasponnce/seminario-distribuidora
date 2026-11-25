@@ -7,6 +7,13 @@ export const ROLES_USUARIO = [
 
 export type RolUsuario = (typeof ROLES_USUARIO)[number];
 
+export const ROL_USUARIO_LABELS: Record<RolUsuario, string> = {
+  ADMINISTRADOR: 'Administrador',
+  VENDEDOR: 'Vendedor',
+  ENCARGADO_STOCK: 'Encargado de Stock',
+  ENCARGADO_DEVOLUCION: 'Encargado de Devoluciones',
+};
+
 export interface Usuario {
   idUsuario: number;
   nombre: string;

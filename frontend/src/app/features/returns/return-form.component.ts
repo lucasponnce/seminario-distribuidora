@@ -244,19 +244,7 @@ export class ReturnFormComponent implements OnInit {
 
     if (!idVenta) return;
 
-    this.loadingReturns.set(true);
-    this.returnsApi.getAll({ idVenta }).subscribe({
-      next: (returns) => {
-        this.returnsForSale.set(returns);
-        this.buildLines(idVenta);
-        this.loadingReturns.set(false);
-      },
-      error: () => {
-        this.returnsForSale.set([]);
-        this.buildLines(idVenta);
-        this.loadingReturns.set(false);
-      },
-    });
+    this.loadReturnsAndBuildLines(idVenta);
   }
 
   idProductoLinea(index: number): number {
@@ -344,16 +332,20 @@ export class ReturnFormComponent implements OnInit {
       return acc;
     }, {});
 
+    this.loadReturnsAndBuildLines(devolucion.idVenta, cantidades);
+  }
+
+  private loadReturnsAndBuildLines(idVenta: number, cantidadesIniciales?: Record<number, number>): void {
     this.loadingReturns.set(true);
-    this.returnsApi.getAll({ idVenta: devolucion.idVenta }).subscribe({
+    this.returnsApi.getAll({ idVenta }).subscribe({
       next: (returns) => {
         this.returnsForSale.set(returns);
-        this.buildLines(devolucion.idVenta, cantidades);
+        this.buildLines(idVenta, cantidadesIniciales);
         this.loadingReturns.set(false);
       },
       error: () => {
         this.returnsForSale.set([]);
-        this.buildLines(devolucion.idVenta, cantidades);
+        this.buildLines(idVenta, cantidadesIniciales);
         this.loadingReturns.set(false);
       },
     });

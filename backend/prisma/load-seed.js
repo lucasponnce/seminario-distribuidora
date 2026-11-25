@@ -79,6 +79,20 @@ function normalizarReglasDeNegocio(client) {
       FROM (SELECT id_venta, SUM(subtotal_linea) AS total
               FROM "DetalleVenta" GROUP BY id_venta) t
      WHERE v.id_venta = t.id_venta;
+
+    -- Ajuste dinámico de fechas para analíticas y demo en tiempo real:
+    -- Distribuye las últimas 150 ventas en los últimos 28 días respecto a NOW(),
+    -- para que los filtros de '7 días', '30 días' y 'Este mes' tengan datos vivos.
+    UPDATE "Venta"
+       SET fecha_hora = NOW() - ((1000 - id_venta) * interval '4.5 hours')
+     WHERE id_venta >= 851;
+
+    UPDATE "MovimientoStock" m
+       SET fecha_hora = v.fecha_hora
+      FROM "Venta" v
+     WHERE m.tipo_operacion = 'VENTA'
+       AND m.referencia_id = v.id_venta
+       AND v.id_venta >= 851;
   `);
 }
 

@@ -4,6 +4,16 @@ export type CondicionIva =
   | 'EXENTO'
   | 'CONSUMIDOR_FINAL';
 
+export function condicionIvaLabel(value: CondicionIva, short = false): string {
+  const labels: Record<CondicionIva, string> = {
+    RESPONSABLE_INSCRIPTO: short ? 'Resp. Inscripto' : 'Responsable Inscripto',
+    MONOTRIBUTISTA: 'Monotributista',
+    EXENTO: 'Exento',
+    CONSUMIDOR_FINAL: 'Consumidor Final',
+  };
+  return labels[value];
+}
+
 export interface Cliente {
   idCliente: number;
   razonSocial: string;

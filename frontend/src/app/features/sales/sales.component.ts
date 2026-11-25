@@ -1,6 +1,6 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { NgClass } from '@angular/common';
+import { DatePipe } from '@angular/common';
 
 import { CreateVentaPayload, Venta } from '../../core/models/venta.model';
 import { SalesApiService } from '../../core/services/sales/sales.api.service';
@@ -8,13 +8,16 @@ import { DialogService } from '../../core/services/dialog/dialog.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { AlertasStockService } from '../../core/services/stock/alertas-stock.service';
 import { CurrencyArsPipe } from '../shared/pipes/currency-ars.pipe';
+import { StatusBadgeComponent, toneForEstado } from '../shared/status-badge/status-badge.component';
+import { PaginationComponent } from '../shared/pagination/pagination.component';
 import { SaleFormComponent } from './sale-form.component';
 import { ProductsApiService } from "../../core/services/products/products.api.service";
+import { extractErrorMessage } from '../../core/utils/api-error.util';
 
 @Component({
   selector: 'app-sales',
   standalone: true,
-  imports: [FormsModule, NgClass, CurrencyArsPipe, SaleFormComponent],
+  imports: [FormsModule, DatePipe, CurrencyArsPipe, StatusBadgeComponent, PaginationComponent, SaleFormComponent],
   template: `
     <section class="mx-auto max-w-7xl space-y-6">
       <div class="flex items-end justify-between">
@@ -72,10 +75,10 @@ import { ProductsApiService } from "../../core/services/products/products.api.se
               </tr>
             </thead>
             <tbody class="text-[#1b1b1b]">
-              @for (venta of filteredVentas(); track venta.idVenta) {
+              @for (venta of pagedVentas(); track venta.idVenta) {
                 <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
                   <td class="px-3 py-4 font-mono text-xs font-semibold">{{ venta.idVenta }}</td>
-                  <td class="px-3 py-4 whitespace-nowrap">{{ formatFechaHora(venta.fechaHora) }}</td>
+                  <td class="px-3 py-4 whitespace-nowrap">{{ (venta.fechaHora | date:'dd/MM/yyyy HH:mm') ?? '—' }}</td>
                   <td class="px-3 py-4">
                     <div class="font-semibold">{{ venta.cliente?.razonSocial ?? 'Cliente #' + venta.idCliente }}</div>
                     @if (venta.cliente?.cuit) {
@@ -88,13 +91,7 @@ import { ProductsApiService } from "../../core/services/products/products.api.se
                   </td>
                   <td class="px-3 py-4 text-right font-semibold">{{ venta.total | currencyArs }}</td>
                   <td class="px-3 py-4">
-                    <span
-                      class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                      [ngClass]="estadoClasses(venta.estado)"
-                    >
-                      <span class="h-1.5 w-1.5 rounded-full" [ngClass]="estadoDot(venta.estado)"></span>
-                      {{ venta.estado }}
-                    </span>
+                    <app-status-badge [label]="venta.estado" [tone]="toneForEstado(venta.estado)" />
                   </td>
                   <td class="px-3 py-4">
                     <div class="flex items-center gap-1">
@@ -143,6 +140,14 @@ import { ProductsApiService } from "../../core/services/products/products.api.se
             </tbody>
           </table>
         </div>
+
+        <app-pagination
+          [total]="filteredVentas().length"
+          [page]="page()"
+          [limit]="pageSize"
+          unitLabel="ventas"
+          (pageChange)="page.set($event)"
+        />
       </div>
 
       @if (showDetail()) {
@@ -155,7 +160,7 @@ import { ProductsApiService } from "../../core/services/products/products.api.se
                   {{ selected()?.tipoComprobante }} · {{ selected()?.numeroComprobante }} · {{ selected()?.cliente?.razonSocial }}
                 </p>
                 <p class="mt-1 text-xs text-[#7e7576]">
-                  {{ formatFechaHora(selected()!.fechaHora) }}
+                  {{ (selected()!.fechaHora | date:'dd/MM/yyyy HH:mm') ?? '—' }}
                   @if (selected()?.usuario) {
                     · {{ selected()?.usuario?.nombre }} {{ selected()?.usuario?.apellido }}
                   }
@@ -208,12 +213,7 @@ import { ProductsApiService } from "../../core/services/products/products.api.se
             </table>
 
             <div class="mt-4 flex items-center justify-between border-t border-[#e2e2e2] pt-4">
-              <span
-                class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                [ngClass]="estadoClasses(selected()!.estado)"
-              >
-                {{ selected()!.estado }}
-              </span>
+              <app-status-badge [label]="selected()!.estado" [tone]="toneForEstado(selected()!.estado)" [dot]="false" />
               <p class="text-base font-semibold text-[#1b1b1b]">
                 Total: <span class="text-[#000000]">{{ selected()!.total | currencyArs }}</span>
               </p>
@@ -339,6 +339,13 @@ export class SalesComponent implements OnInit {
   readonly isVendedor = this.authService.getCurrentUser()?.role === 'vendedor';
   readonly allVentas = signal<Venta[]>([]);
   readonly filteredVentas = signal<Venta[]>([]);
+  page = signal(1);
+  readonly pageSize = 20;
+
+  readonly pagedVentas = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.filteredVentas().slice(start, start + this.pageSize);
+  });
   readonly confirmingVenta = signal<Venta | null>(null);
   readonly isConfirming = signal(false);
   readonly confirmStockMap = signal<Record<number, number>>({});
@@ -378,43 +385,10 @@ export class SalesComponent implements OnInit {
       );
     });
     this.filteredVentas.set(resultado);
+    this.page.set(1);
   }
 
-  formatFechaHora(value: string): string {
-    if (!value) return "—";
-    const date = new Date(value);
-    if (isNaN(date.getTime())) return "—";
-
-    const d = String(date.getDate()).padStart(2, "0");
-    const m = String(date.getMonth() + 1).padStart(2, "0");
-    const y = date.getFullYear();
-    const h = String(date.getHours()).padStart(2, "0");
-    const min = String(date.getMinutes()).padStart(2, "0");
-
-    return `${d}/${m}/${y} ${h}:${min}`;
-  }
-
-  private readonly estadoClassesMap: Record<string, string> = {
-    PENDIENTE: "bg-[#fff3e0] text-[#ef6c00]",
-    CONFIRMADA: "bg-[#e8f5e9] text-[#2e7d32]",
-    ENTREGADA: "bg-[#e3f2fd] text-[#1565c0]",
-    CANCELADA: "bg-[#ffebee] text-[#ba1a1a]",
-  };
-
-  private readonly estadoDotMap: Record<string, string> = {
-    PENDIENTE: "bg-[#ef6c00]",
-    CONFIRMADA: "bg-[#2e7d32]",
-    ENTREGADA: "bg-[#1565c0]",
-    CANCELADA: "bg-[#ba1a1a]",
-  };
-
-  estadoClasses(estado: string): string {
-    return this.estadoClassesMap[estado] ?? "bg-[#f3f3f3] text-[#4c4546]";
-  }
-
-  estadoDot(estado: string): string {
-    return this.estadoDotMap[estado] ?? "bg-[#4c4546]";
-  }
+  readonly toneForEstado = toneForEstado;
 
   openCreate(): void {
     this.showForm.set(true);
@@ -442,7 +416,7 @@ export class SalesComponent implements OnInit {
       },
       error: (err) => {
         form.setSaving(false);
-        form.setError((err as { error?: { message?: string } })?.error?.message ?? 'No se pudo registrar la venta.');
+        form.setError(extractErrorMessage(err, 'No se pudo registrar la venta.'));
       },
     });
   }
@@ -495,9 +469,7 @@ export class SalesComponent implements OnInit {
       },
       error: (err) => {
         this.isConfirming.set(false);
-        alert(
-          (err as { error?: { message?: string } })?.error?.message ?? "No se pudo confirmar la venta."
-        );
+        alert(extractErrorMessage(err, "No se pudo confirmar la venta."));
       },
     });
   }
@@ -513,10 +485,7 @@ export class SalesComponent implements OnInit {
 
     this.salesApi.cancelar(venta.idVenta).subscribe({
       next: () => this.loadVentas(),
-      error: (err) =>
-        alert(
-          (err as { error?: { message?: string } })?.error?.message ?? 'No se pudo cancelar la venta.',
-        ),
+      error: (err) => alert(extractErrorMessage(err, 'No se pudo cancelar la venta.')),
     });
   }
 
@@ -530,10 +499,7 @@ export class SalesComponent implements OnInit {
 
     this.salesApi.entregar(venta.idVenta).subscribe({
       next: () => this.loadVentas(),
-      error: (err) =>
-        alert(
-          (err as { error?: { message?: string } })?.error?.message ?? 'No se pudo entregar la venta.',
-        ),
+      error: (err) => alert(extractErrorMessage(err, 'No se pudo entregar la venta.')),
     });
   }
 }

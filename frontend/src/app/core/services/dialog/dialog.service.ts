@@ -16,10 +16,6 @@ export interface DialogRequest {
   resolve: (value: boolean) => void;
 }
 
-/**
- * Diálogo de confirmación global. Reemplaza `window.confirm()` por una pantalla
- * emergente propia del sistema.
- */
 @Injectable({
   providedIn: 'root',
 })

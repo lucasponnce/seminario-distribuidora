@@ -2,8 +2,7 @@ import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 import { HeaderComponent } from '../shared/header/header.component';
-import { StockAlertPopoutComponent } from '../shared/stock-alert-popout/stock-alert-popout.component';
-import { VencimientoAlertPopoutComponent } from '../shared/vencimiento-alert-popout/vencimiento-alert-popout.component';
+import { AlertPopoutComponent } from '../shared/alert-popout/alert-popout.component';
 import { AlertasStockService } from '../../core/services/stock/alertas-stock.service';
 import { AlertasVencimientoService } from '../../core/services/lotes/alertas-vencimiento.service';
 import { SidebarComponent } from '../shared/sidebar/sidebar.component';
@@ -14,8 +13,7 @@ import { SidebarComponent } from '../shared/sidebar/sidebar.component';
   imports: [
     SidebarComponent,
     HeaderComponent,
-    StockAlertPopoutComponent,
-    VencimientoAlertPopoutComponent,
+    AlertPopoutComponent,
     RouterOutlet,
   ],
   template: `
@@ -30,15 +28,35 @@ import { SidebarComponent } from '../shared/sidebar/sidebar.component';
         </div>
       </div>
       <div class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none">
-        <app-stock-alert-popout class="pointer-events-auto" />
-        <app-vencimiento-alert-popout class="pointer-events-auto" />
+        <app-alert-popout
+          class="pointer-events-auto"
+          storageKey="bf_stock_popout_dismissed"
+          icon="warning"
+          iconBg="bg-[#fee2e2] text-[#dc2626]"
+          btnBg="bg-[#dc2626] hover:bg-[#b91c1c]"
+          title="Stock mínimo"
+          [message]="'Hay ' + alertasStock.total() + (alertasStock.total() === 1 ? ' producto' : ' productos') + ' con stock mínimo alcanzado.'"
+          tab="alertas"
+          [activo]="alertasStock.habilitado() && alertasStock.total() > 0"
+        />
+        <app-alert-popout
+          class="pointer-events-auto"
+          storageKey="bf_vencimiento_popout_dismissed"
+          icon="event_busy"
+          iconBg="bg-[#fef9c3] text-[#ca8a04]"
+          btnBg="bg-[#eab308] hover:bg-[#ca8a04] !text-[#1b1b1b]"
+          title="Lotes por vencer"
+          [message]="'Hay ' + alertasVencimiento.total() + (alertasVencimiento.total() === 1 ? ' lote' : ' lotes') + ' con vencimiento en 7 días o menos en depósito.'"
+          tab="vencimientos"
+          [activo]="alertasVencimiento.habilitado() && alertasVencimiento.total() > 0"
+        />
       </div>
     </div>
   `,
 })
 export class LayoutComponent implements OnInit, OnDestroy {
-  private readonly alertasStock = inject(AlertasStockService);
-  private readonly alertasVencimiento = inject(AlertasVencimientoService);
+  protected readonly alertasStock = inject(AlertasStockService);
+  protected readonly alertasVencimiento = inject(AlertasVencimientoService);
 
   ngOnInit(): void {
     this.alertasStock.iniciarPolling();

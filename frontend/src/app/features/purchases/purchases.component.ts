@@ -1,19 +1,22 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { NgClass } from '@angular/common';
+import { DatePipe } from '@angular/common';
 
 import { Compra, CreateCompraPayload } from '../../core/models/compra.model';
 import { PurchasesApiService } from '../../core/services/purchases/purchases.api.service';
 import { DialogService } from '../../core/services/dialog/dialog.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { AlertasStockService } from '../../core/services/stock/alertas-stock.service';
+import { extractErrorMessage } from '../../core/utils/api-error.util';
 import { CurrencyArsPipe } from '../shared/pipes/currency-ars.pipe';
+import { StatusBadgeComponent, toneForEstado } from '../shared/status-badge/status-badge.component';
+import { PaginationComponent } from '../shared/pagination/pagination.component';
 import { PurchaseFormComponent } from './purchase-form.component';
 
 @Component({
   selector: 'app-purchases',
   standalone: true,
-  imports: [FormsModule, NgClass, CurrencyArsPipe, PurchaseFormComponent],
+  imports: [FormsModule, DatePipe, CurrencyArsPipe, StatusBadgeComponent, PaginationComponent, PurchaseFormComponent],
   template: `
     <section class="mx-auto max-w-7xl space-y-6">
       <div class="flex items-end justify-between">
@@ -70,10 +73,10 @@ import { PurchaseFormComponent } from './purchase-form.component';
               </tr>
             </thead>
             <tbody class="text-[#1b1b1b]">
-              @for (compra of filteredCompras(); track compra.idCompra) {
+              @for (compra of pagedCompras(); track compra.idCompra) {
                 <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
                   <td class="px-3 py-4 font-mono text-xs font-semibold">{{ compra.idCompra }}</td>
-                  <td class="px-3 py-4 whitespace-nowrap">{{ formatFechaHora(compra.fechaHora) }}</td>
+                  <td class="px-3 py-4 whitespace-nowrap">{{ (compra.fechaHora | date:'dd/MM/yyyy HH:mm') ?? '—' }}</td>
                   <td class="px-3 py-4 font-semibold">{{ compra.proveedor?.razonSocial ?? 'Proveedor #' + compra.idProveedor }}</td>
                   <td class="px-3 py-4">
                     @if (compra.numeroComprobante) {
@@ -85,13 +88,7 @@ import { PurchaseFormComponent } from './purchase-form.component';
                   </td>
                   <td class="px-3 py-4 text-right font-semibold">{{ compra.total | currencyArs }}</td>
                   <td class="px-3 py-4">
-                    <span
-                      class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                      [ngClass]="estadoClasses(compra.estado)"
-                    >
-                      <span class="h-1.5 w-1.5 rounded-full" [ngClass]="estadoDot(compra.estado)"></span>
-                      {{ compra.estado }}
-                    </span>
+                    <app-status-badge [label]="compra.estado" [tone]="toneForEstado(compra.estado)" />
                   </td>
                   <td class="px-3 py-4">
                     <div class="flex items-center gap-1">
@@ -131,6 +128,14 @@ import { PurchaseFormComponent } from './purchase-form.component';
             </tbody>
           </table>
         </div>
+
+        <app-pagination
+          [total]="filteredCompras().length"
+          [page]="page()"
+          [limit]="pageSize"
+          unitLabel="compras"
+          (pageChange)="page.set($event)"
+        />
       </div>
 
       @if (showDetail()) {
@@ -183,12 +188,7 @@ import { PurchaseFormComponent } from './purchase-form.component';
             </table>
 
             <div class="mt-4 flex items-center justify-between border-t border-[#e2e2e2] pt-4">
-              <span
-                class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                [ngClass]="estadoClasses(selected()!.estado)"
-              >
-                {{ selected()!.estado }}
-              </span>
+              <app-status-badge [label]="selected()!.estado" [tone]="toneForEstado(selected()!.estado)" [dot]="false" />
               <p class="text-base font-semibold text-[#1b1b1b]">
                 Total: <span class="text-[#000000]">{{ selected()!.total | currencyArs }}</span>
               </p>
@@ -216,6 +216,13 @@ export class PurchasesComponent implements OnInit {
   readonly isReadOnly = this.authService.getCurrentUser()?.role === 'administrador';
   readonly allCompras = signal<Compra[]>([]);
   readonly filteredCompras = signal<Compra[]>([]);
+  page = signal(1);
+  readonly pageSize = 20;
+
+  readonly pagedCompras = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.filteredCompras().slice(start, start + this.pageSize);
+  });
   searchTerm = '';
   estadoFilter = 'todos';
   showForm = signal(false);
@@ -250,43 +257,10 @@ export class PurchasesComponent implements OnInit {
       );
     });
     this.filteredCompras.set(resultado);
+    this.page.set(1);
   }
 
-  formatFechaHora(value: string): string {
-    if (!value) return "—";
-    const date = new Date(value);
-    if (isNaN(date.getTime())) return "—";
-
-    const d = String(date.getDate()).padStart(2, "0");
-    const m = String(date.getMonth() + 1).padStart(2, "0");
-    const y = date.getFullYear();
-    const h = String(date.getHours()).padStart(2, "0");
-    const min = String(date.getMinutes()).padStart(2, "0");
-
-    return `${d}/${m}/${y} ${h}:${min}`;
-  }
-
-  private readonly estadoClassesMap: Record<string, string> = {
-    PENDIENTE: "bg-[#fff3e0] text-[#ef6c00]",
-    CONFIRMADA: "bg-[#e8f5e9] text-[#2e7d32]",
-    RECIBIDA: "bg-[#e3f2fd] text-[#1565c0]",
-    CANCELADA: "bg-[#ffebee] text-[#ba1a1a]",
-  };
-
-  private readonly estadoDotMap: Record<string, string> = {
-    PENDIENTE: "bg-[#ef6c00]",
-    CONFIRMADA: "bg-[#2e7d32]",
-    RECIBIDA: "bg-[#1565c0]",
-    CANCELADA: "bg-[#ba1a1a]",
-  };
-
-  estadoClasses(estado: string): string {
-    return this.estadoClassesMap[estado] ?? "bg-[#f3f3f3] text-[#4c4546]";
-  }
-
-  estadoDot(estado: string): string {
-    return this.estadoDotMap[estado] ?? "bg-[#4c4546]";
-  }
+  readonly toneForEstado = toneForEstado;
 
 
   openCreate(): void {
@@ -315,7 +289,7 @@ export class PurchasesComponent implements OnInit {
       },
       error: (err) => {
         form.setSaving(false);
-        form.setError((err as { error?: { message?: string } })?.error?.message ?? 'No se pudo registrar la compra.');
+        form.setError(extractErrorMessage(err, 'No se pudo registrar la compra.'));
       },
     });
   }
@@ -333,10 +307,7 @@ export class PurchasesComponent implements OnInit {
         this.loadCompras();
         this.alertasService.refresh();
       },
-      error: (err) =>
-        alert(
-          (err as { error?: { message?: string } })?.error?.message ?? 'No se pudo confirmar la compra.',
-        ),
+      error: (err) => alert(extractErrorMessage(err, 'No se pudo confirmar la compra.')),
     });
   }
 
@@ -351,10 +322,7 @@ export class PurchasesComponent implements OnInit {
 
     this.purchasesApi.cancelar(compra.idCompra).subscribe({
       next: () => this.loadCompras(),
-      error: (err) =>
-        alert(
-          (err as { error?: { message?: string } })?.error?.message ?? 'No se pudo cancelar la compra.',
-        ),
+      error: (err) => alert(extractErrorMessage(err, 'No se pudo cancelar la compra.')),
     });
   }
 }

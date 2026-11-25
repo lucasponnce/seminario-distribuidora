@@ -1,10 +1,5 @@
 import { Component } from '@angular/core';
 
-/**
- * Contenedor visual compartido por las pantallas públicas de autenticación
- * (login, recuperar contraseña y nueva contraseña): fondo, card centrada y logo.
- * El contenido se proyecta con `<ng-content />`.
- */
 @Component({
   selector: 'app-auth-shell',
   standalone: true,

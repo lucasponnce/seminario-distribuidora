@@ -3,7 +3,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from "@angula
 import { Router, RouterLink } from "@angular/router";
 
 import { AuthService } from "../../../core/auth/auth.service";
-import { extractBackendErrorMessage } from "../../../core/services/auth/auth-error.util";
+import { extractErrorMessage } from "../../../core/utils/api-error.util";
 import { AuthShellComponent } from "../auth-shell.component";
 
 @Component({
@@ -120,7 +120,7 @@ export class LoginComponent {
       error: (err) => {
         this.isSubmitting = false;
         this.errorMessage.set(
-          extractBackendErrorMessage(err, "No se pudo iniciar sesión")
+          extractErrorMessage(err, "No se pudo iniciar sesión")
         );
       },
     });

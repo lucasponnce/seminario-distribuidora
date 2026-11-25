@@ -30,22 +30,22 @@ interface NavItem {
         <a
           *ngFor="let item of visibleNavItems"
           [routerLink]="item.path"
-          routerLinkActive="border-l-4 border-white bg-white/10 text-white"
-          class="flex items-center gap-3 rounded px-4 py-3 text-sm text-on-tertiary-container transition hover:bg-white/5 hover:text-white"
+          routerLinkActive="border-l-4 border-white bg-white/10 text-white font-medium"
+          class="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm text-on-tertiary-container transition hover:bg-white/5 hover:text-white"
         >
-          <span class="material-symbols-outlined">{{ item.icon }}</span>
-          <span>{{ item.label }}</span>
+          <span class="material-symbols-outlined text-[19px]">{{ item.icon }}</span>
+          <span class="tracking-[-0.01em]">{{ item.label }}</span>
         </a>
       </nav>
 
-      <div class="mt-auto border-t border-white/10 px-3 pt-4">
+      <div class="mt-auto border-t border-white/10 px-3 pt-3">
         <button
           type="button"
           (click)="logout()"
-          class="flex w-full items-center gap-3 rounded px-4 py-3 text-sm text-on-tertiary-container transition hover:bg-white/5 hover:text-white"
+          class="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm text-on-tertiary-container transition hover:bg-white/5 hover:text-white"
         >
-          <span class="material-symbols-outlined">logout</span>
-          <span>Cerrar sesión</span>
+          <span class="material-symbols-outlined text-[19px]">logout</span>
+          <span class="tracking-[-0.01em]">Cerrar sesión</span>
         </button>
       </div>
     </aside>
@@ -83,7 +83,6 @@ export class SidebarComponent {
       icon: 'shopping_cart',
       roles: ['administrador', 'encargado_stock'],
     },
-    { label: 'Reportes', path: '/reportes', icon: 'bar_chart' },
     {
       label: 'Trazabilidad y auditoría',
       path: '/trazabilidad',

@@ -10,7 +10,7 @@ import {
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 
 import { AuthApiService } from "../../../core/services/auth/auth.api.service";
-import { extractBackendErrorMessage } from "../../../core/services/auth/auth-error.util";
+import { extractErrorMessage } from "../../../core/utils/api-error.util";
 import { AuthShellComponent } from "../auth-shell.component";
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -209,7 +209,7 @@ export class ResetPasswordComponent {
       error: (err) => {
         this.isSubmitting.set(false);
         this.errorMessage.set(
-          extractBackendErrorMessage(err, "No se pudo actualizar la contraseña")
+          extractErrorMessage(err, "No se pudo actualizar la contraseña")
         );
       },
     });

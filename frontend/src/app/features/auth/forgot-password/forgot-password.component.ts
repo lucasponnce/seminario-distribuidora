@@ -3,7 +3,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from "@angula
 import { RouterLink } from "@angular/router";
 
 import { AuthApiService } from "../../../core/services/auth/auth.api.service";
-import { extractBackendErrorMessage } from "../../../core/services/auth/auth-error.util";
+import { extractErrorMessage } from "../../../core/utils/api-error.util";
 import { AuthShellComponent } from "../auth-shell.component";
 
 @Component({
@@ -122,7 +122,7 @@ export class ForgotPasswordComponent {
       error: (err) => {
         this.isSubmitting.set(false);
         this.errorMessage.set(
-          extractBackendErrorMessage(err, "No se pudo enviar el email de recuperación")
+          extractErrorMessage(err, "No se pudo enviar el email de recuperación")
         );
       },
     });

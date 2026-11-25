@@ -13,7 +13,6 @@ import { Producto } from '../../core/models/producto.model';
 import { CreateAjusteStockPayload } from '../../core/models/stock.model';
 import { ProductsApiService } from '../../core/services/products/products.api.service';
 
-/** Delta firmado: debe ser entero distinto de cero */
 function deltaValidator(control: AbstractControl): ValidationErrors | null {
   const raw = control.value;
   if (raw === '' || raw === null || raw === undefined) return null; // required se encarga
@@ -23,7 +22,6 @@ function deltaValidator(control: AbstractControl): ValidationErrors | null {
   return null;
 }
 
-/** No permite motivo vacío ni solo espacios (RN-05) */
 function motivoObligatorioValidator(control: AbstractControl): ValidationErrors | null {
   const raw = control.value;
   if (raw === null || raw === undefined) return { required: true };
@@ -40,7 +38,7 @@ function motivoObligatorioValidator(control: AbstractControl): ValidationErrors 
       <div class="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-lg">
         <h3 class="mb-1 text-xl font-semibold text-[#1b1b1b]">Ajustar stock</h3>
         <p class="mb-6 text-sm text-[#4c4546]">
-          Registre la variación manual y el motivo obligatorio (RN-05). El stock anterior y
+          Registre la variación manual y el motivo obligatorio. El stock anterior y
           nuevo se calculan automáticamente.
         </p>
 

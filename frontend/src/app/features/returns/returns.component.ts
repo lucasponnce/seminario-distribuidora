@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { NgClass } from '@angular/common';
+import { DatePipe } from '@angular/common';
 
 import {
   CreateDevolucionPayload,
@@ -8,16 +8,17 @@ import {
   ReviewDevolucionPayload,
 } from '../../core/models/devolucion.model';
 import { ReturnsApiService } from '../../core/services/returns/returns.api.service';
-import { extractReturnsErrorMessage } from '../../core/services/returns/returns-error.util';
+import { extractErrorMessage } from '../../core/utils/api-error.util';
 import { AuthService } from '../../core/auth/auth.service';
 import { AlertasStockService } from '../../core/services/stock/alertas-stock.service';
+import { StatusBadgeComponent, toneForEstado } from '../shared/status-badge/status-badge.component';
 import { ReturnFormComponent } from './return-form.component';
 import { ReturnReviewComponent } from './return-review.component';
 
 @Component({
   selector: 'app-returns',
   standalone: true,
-  imports: [FormsModule, NgClass, ReturnFormComponent, ReturnReviewComponent],
+  imports: [FormsModule, DatePipe, StatusBadgeComponent, ReturnFormComponent, ReturnReviewComponent],
   template: `
     <section class="mx-auto max-w-7xl space-y-6">
       <div class="flex items-end justify-between">
@@ -78,7 +79,7 @@ import { ReturnReviewComponent } from './return-review.component';
               @for (devolucion of filteredDevoluciones(); track devolucion.idDevolucion) {
                 <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
                   <td class="px-3 py-4 font-mono text-xs font-semibold">{{ devolucion.idDevolucion }}</td>
-                  <td class="px-3 py-4 whitespace-nowrap">{{ formatFechaHora(devolucion.fechaHora) }}</td>
+                  <td class="px-3 py-4 whitespace-nowrap">{{ (devolucion.fechaHora | date:'dd/MM/yyyy HH:mm') ?? '—' }}</td>
                   <td class="px-3 py-4">
                     <div class="font-mono text-xs">{{ devolucion.venta?.numeroComprobante ?? 'Venta #' + devolucion.idVenta }}</div>
                     <div class="text-[11px] text-[#7e7576]">Venta #{{ devolucion.idVenta }}</div>
@@ -96,13 +97,7 @@ import { ReturnReviewComponent } from './return-review.component';
                   </td>
                   <td class="max-w-[220px] px-3 py-4 text-xs text-[#4c4546]">{{ devolucion.motivo }}</td>
                   <td class="px-3 py-4">
-                    <span
-                      class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                      [ngClass]="estadoClasses(devolucion.estado)"
-                    >
-                      <span class="h-1.5 w-1.5 rounded-full" [ngClass]="estadoDot(devolucion.estado)"></span>
-                      {{ devolucion.estado }}
-                    </span>
+                    <app-status-badge [label]="devolucion.estado" [tone]="toneForEstado(devolucion.estado)" />
                   </td>
                   <td class="px-3 py-4">
                     <div class="flex items-center gap-1">
@@ -154,7 +149,7 @@ import { ReturnReviewComponent } from './return-review.component';
                   Venta #{{ devolucion.idVenta }} · {{ devolucion.venta?.numeroComprobante }}
                   · {{ devolucion.venta?.cliente?.razonSocial }}
                 </p>
-                <p class="mt-1 text-xs text-[#7e7576]">{{ formatFechaHora(devolucion.fechaHora) }}</p>
+                <p class="mt-1 text-xs text-[#7e7576]">{{ (devolucion.fechaHora | date:'dd/MM/yyyy HH:mm') ?? '—' }}</p>
               </div>
               <button
                 (click)="closeDetail()"
@@ -179,7 +174,7 @@ import { ReturnReviewComponent } from './return-review.component';
               @if (devolucion.fechaResolucion) {
                 <div>
                   <span class="block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#7e7576]">Resuelta</span>
-                  <span class="font-medium text-[#1b1b1b]">{{ formatFechaHora(devolucion.fechaResolucion) }}</span>
+                  <span class="font-medium text-[#1b1b1b]">{{ (devolucion.fechaResolucion | date:'dd/MM/yyyy HH:mm') ?? '—' }}</span>
                 </div>
                 <div>
                   <span class="block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#7e7576]">Revisada por</span>
@@ -219,12 +214,7 @@ import { ReturnReviewComponent } from './return-review.component';
             </table>
 
             <div class="mt-4 flex items-center justify-between border-t border-[#e2e2e2] pt-4">
-              <span
-                class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                [ngClass]="estadoClasses(devolucion.estado)"
-              >
-                {{ devolucion.estado }}
-              </span>
+              <app-status-badge [label]="devolucion.estado" [tone]="toneForEstado(devolucion.estado)" [dot]="false" />
               @if (isEncargado && devolucion.estado === 'PENDIENTE') {
                 <button
                   (click)="closeDetail(); openReview(devolucion)"
@@ -289,7 +279,7 @@ export class ReturnsComponent implements OnInit {
         this.filterDevoluciones();
       },
       error: (err) => {
-        alert(extractReturnsErrorMessage(err, 'No se pudieron cargar las devoluciones.'));
+        alert(extractErrorMessage(err, 'No se pudieron cargar las devoluciones.'));
       },
     });
   }
@@ -321,39 +311,7 @@ export class ReturnsComponent implements OnInit {
     this.filteredDevoluciones.set(resultado);
   }
 
-  formatFechaHora(value: string | null | undefined): string {
-    if (!value) return '—';
-    const date = new Date(value);
-    if (isNaN(date.getTime())) return '—';
-
-    const d = String(date.getDate()).padStart(2, '0');
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const y = date.getFullYear();
-    const h = String(date.getHours()).padStart(2, '0');
-    const min = String(date.getMinutes()).padStart(2, '0');
-
-    return `${d}/${m}/${y} ${h}:${min}`;
-  }
-
-  private readonly estadoClassesMap: Record<string, string> = {
-    PENDIENTE: 'bg-[#fff3e0] text-[#ef6c00]',
-    ACEPTADA: 'bg-[#e8f5e9] text-[#2e7d32]',
-    RECHAZADA: 'bg-[#ffebee] text-[#ba1a1a]',
-  };
-
-  private readonly estadoDotMap: Record<string, string> = {
-    PENDIENTE: 'bg-[#ef6c00]',
-    ACEPTADA: 'bg-[#2e7d32]',
-    RECHAZADA: 'bg-[#ba1a1a]',
-  };
-
-  estadoClasses(estado: string): string {
-    return this.estadoClassesMap[estado] ?? 'bg-[#f3f3f3] text-[#4c4546]';
-  }
-
-  estadoDot(estado: string): string {
-    return this.estadoDotMap[estado] ?? 'bg-[#4c4546]';
-  }
+  readonly toneForEstado = toneForEstado;
 
   openCreate(): void {
     this.editing.set(null);
@@ -406,7 +364,7 @@ export class ReturnsComponent implements OnInit {
         this.loadDevoluciones();
       },
       error: (err) => {
-        form.setError(extractReturnsErrorMessage(err, 'No se pudo guardar la devolución.'));
+        form.setError(extractErrorMessage(err, 'No se pudo guardar la devolución.'));
       },
     });
   }
@@ -425,7 +383,7 @@ export class ReturnsComponent implements OnInit {
         this.alertasService.refresh();
       },
       error: (err) => {
-        review.setError(extractReturnsErrorMessage(err, 'No se pudo registrar la revisión.'));
+        review.setError(extractErrorMessage(err, 'No se pudo registrar la revisión.'));
       },
     });
   }

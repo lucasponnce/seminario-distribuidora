@@ -18,12 +18,10 @@ export interface MovimientoStock {
   idLote: number | null;
   fechaHora: string;
   tipoOperacion: TipoMovimientoStock;
-  /** Positivo si ingresa stock, negativo si sale */
   cantidad: number;
   stockAnterior: number;
   stockNuevo: number;
   motivo: string | null;
-  /** Id de la Venta / Compra / Devolución que originó el movimiento; null en AJUSTE */
   referenciaId: number | null;
   producto?: Producto;
   usuario?: Pick<Usuario, 'idUsuario' | 'nombre' | 'apellido' | 'username' | 'rol'>;
@@ -48,16 +46,12 @@ export interface FindMovimientosParams {
 
 export interface CreateAjusteStockPayload {
   idProducto: number;
-  /** Delta firmado: positivo ingresa stock, negativo lo egresa (RN-11) */
   cantidad: number;
-  /** Obligatorio (RN-05) */
   motivo: string;
 }
 
 
-/** RF-26 / CU-38: producto activo con stock actual <= stock mínimo */
 export interface AlertaStockMinimo extends Producto {
-  /** stockMinimo - stockActual */
   faltante: number;
   sinStock: boolean;
 }

@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, Output, OnChanges } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Cliente, CondicionIva } from '../../core/models/cliente.model';
+import { Cliente, CondicionIva, condicionIvaLabel } from '../../core/models/cliente.model';
 
 @Component({
   selector: 'app-customer-form',
@@ -200,13 +200,7 @@ export class CustomerFormComponent implements OnChanges {
   }
 
   condicionIvaLabel(value: CondicionIva): string {
-    const labels: Record<CondicionIva, string> = {
-      RESPONSABLE_INSCRIPTO: "Responsable Inscripto",
-      MONOTRIBUTISTA: "Monotributista",
-      EXENTO: "Exento",
-      CONSUMIDOR_FINAL: "Consumidor Final",
-    };
-    return labels[value];
+    return condicionIvaLabel(value);
   }
 
   onSubmit(): void {

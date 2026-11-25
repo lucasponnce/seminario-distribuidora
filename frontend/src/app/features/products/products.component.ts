@@ -7,12 +7,16 @@ import { Categoria } from "../../core/models/categoria.model";
 import { ProductsApiService } from "../../core/services/products/products.api.service";
 import { CategoriesApiService } from "../../core/services/categories/categories.api.service";
 import { DialogService } from "../../core/services/dialog/dialog.service";
+import { extractErrorMessage } from "../../core/utils/api-error.util";
+import { toggleEntidadActiva } from "../../core/utils/crud.util";
+import { filtrarEntidades } from "../../core/utils/filter.util";
+import { StatusBadgeComponent } from "../shared/status-badge/status-badge.component";
 import { ProductFormComponent } from "./product-form.component";
 
 @Component({
   selector: "app-products",
   standalone: true,
-  imports: [FormsModule, NgClass, ProductFormComponent],
+  imports: [FormsModule, NgClass, StatusBadgeComponent, ProductFormComponent],
   template: `
     <section class="mx-auto max-w-7xl space-y-6">
       <div class="flex items-end justify-between">
@@ -91,16 +95,10 @@ import { ProductFormComponent } from "./product-form.component";
                     </span>
                   </td>
                   <td class="px-3 py-4">
-                    <span
-                      class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                      [ngClass]="prod.activo ? 'bg-[#e8f5e9] text-[#2e7d32]' : 'bg-[#fff3e0] text-[#ef6c00]'"
-                    >
-                      <span
-                        class="h-1.5 w-1.5 rounded-full"
-                        [ngClass]="prod.activo ? 'bg-[#2e7d32]' : 'bg-[#ef6c00]'"
-                      ></span>
-                      {{ prod.activo ? "Activo" : "Inactivo" }}
-                    </span>
+                    <app-status-badge
+                      [label]="prod.activo ? 'Activo' : 'Inactivo'"
+                      [tone]="prod.activo ? 'success' : 'warning'"
+                    />
                   </td>
                   <td class="px-3 py-4">
                     <div class="flex items-center gap-1">
@@ -178,22 +176,15 @@ export class ProductsComponent implements OnInit {
   }
 
   filterProducts(): void {
-    const term = this.searchTerm.toLowerCase();
-    const estado = this.estadoFilter;
-    this.filteredProducts.set(this.allProducts().filter(
-      (p) => {
-        if (estado === "activos" && !p.activo) return false;
-        if (estado === "inactivos" && p.activo) return false;
-        return (
-          p.codigoInterno.toLowerCase().includes(term) ||
-          p.descripcion?.toLowerCase().includes(term) ||
-          this.getCategoryName(p.idCategoria).toLowerCase().includes(term)
-        );
-      }
-    ).sort(
-      (a, b) =>
-        Number(b.activo) - Number(a.activo) || a.codigoInterno.localeCompare(b.codigoInterno),
-    ));
+    this.filteredProducts.set(
+      filtrarEntidades(
+        this.allProducts(),
+        this.searchTerm,
+        this.estadoFilter,
+        (p) => [p.codigoInterno, p.descripcion, this.getCategoryName(p.idCategoria)],
+        (a, b) => a.codigoInterno.localeCompare(b.codigoInterno),
+      ),
+    );
   }
 
   getCategoryName(idCategoria: number): string {
@@ -225,24 +216,18 @@ export class ProductsComponent implements OnInit {
         this.closeForm();
         this.loadProducts();
       },
-      error: (err) => this.formError.set(err?.error?.message ?? "No se pudo guardar el producto.")
+      error: (err) => this.formError.set(extractErrorMessage(err, "No se pudo guardar el producto.")),
     });
   }
 
-  async toggleActivo(prod: Producto): Promise<void> {
-    if (prod.activo) {
-      const confirmado = await this.dialog.confirm({
-        title: "Dar de baja producto",
-        message: `¿Está seguro de dar de baja el producto "${prod.descripcion ?? ""}"?`,
-        confirmText: "Dar de baja",
-        tone: "danger",
-      });
-      if (!confirmado) return;
-    }
-
-    this.productsApi.update(prod.idProducto, { activo: !prod.activo }).subscribe({
-      next: () => this.loadProducts(),
-      error: (err) => alert(err?.error?.message ?? "No se pudo actualizar el producto.")
+  toggleActivo(prod: Producto): Promise<void> {
+    return toggleEntidadActiva(this.dialog, {
+      activo: prod.activo,
+      confirmTitle: "Dar de baja producto",
+      confirmMessage: `¿Está seguro de dar de baja el producto "${prod.descripcion ?? ""}"?`,
+      request$: () => this.productsApi.update(prod.idProducto, { activo: !prod.activo }),
+      onSuccess: () => this.loadProducts(),
+      errorFallback: "No se pudo actualizar el producto.",
     });
   }
 }

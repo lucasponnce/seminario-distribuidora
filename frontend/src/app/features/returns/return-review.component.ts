@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { DatePipe } from '@angular/common';
 
 import {
   Devolucion,
@@ -10,7 +11,7 @@ import {
 @Component({
   selector: 'app-return-review',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, DatePipe],
   template: `
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div class="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-lg">
@@ -36,7 +37,7 @@ import {
           </div>
           <div>
             <span class="block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#7e7576]">Registrada</span>
-            <span class="font-medium text-[#1b1b1b]">{{ formatFechaHora(devolucion.fechaHora) }}</span>
+            <span class="font-medium text-[#1b1b1b]">{{ (devolucion.fechaHora | date:'dd/MM/yyyy HH:mm') ?? '—' }}</span>
           </div>
           <div>
             <span class="block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#7e7576]">Registrada por</span>
@@ -235,19 +236,5 @@ export class ReturnReviewComponent implements OnInit {
 
   onCancel(): void {
     this.cancel.emit();
-  }
-
-  formatFechaHora(value: string | null | undefined): string {
-    if (!value) return '—';
-    const date = new Date(value);
-    if (isNaN(date.getTime())) return '—';
-
-    const d = String(date.getDate()).padStart(2, '0');
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const y = date.getFullYear();
-    const h = String(date.getHours()).padStart(2, '0');
-    const min = String(date.getMinutes()).padStart(2, '0');
-
-    return `${d}/${m}/${y} ${h}:${min}`;
   }
 }

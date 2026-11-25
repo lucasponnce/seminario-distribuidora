@@ -2,15 +2,20 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgClass } from '@angular/common';
 
-import { Proveedor, CondicionIvaProveedor } from '../../core/models/proveedor.model';
+import { condicionIvaLabel } from '../../core/models/cliente.model';
+import { Proveedor } from '../../core/models/proveedor.model';
 import { ProvidersApiService } from '../../core/services/providers/providers.api.service';
 import { DialogService } from '../../core/services/dialog/dialog.service';
+import { extractErrorMessage } from '../../core/utils/api-error.util';
+import { toggleEntidadActiva } from '../../core/utils/crud.util';
+import { filtrarEntidades } from '../../core/utils/filter.util';
+import { StatusBadgeComponent } from '../shared/status-badge/status-badge.component';
 import { ProviderFormComponent } from './provider-form.component';
 
 @Component({
   selector: 'app-providers',
   standalone: true,
-  imports: [FormsModule, NgClass, ProviderFormComponent],
+  imports: [FormsModule, NgClass, StatusBadgeComponent, ProviderFormComponent],
   template: `
     <section class="mx-auto max-w-7xl space-y-6">
       <div class="flex items-end justify-between">
@@ -81,16 +86,10 @@ import { ProviderFormComponent } from './provider-form.component';
                     </span>
                   </td>
                   <td class="px-4 py-4">
-                    <span
-                      class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                      [ngClass]="proveedor.activo ? 'bg-[#e8f5e9] text-[#2e7d32]' : 'bg-[#fff3e0] text-[#ef6c00]'"
-                    >
-                      <span
-                        class="h-1.5 w-1.5 rounded-full"
-                        [ngClass]="proveedor.activo ? 'bg-[#2e7d32]' : 'bg-[#ef6c00]'"
-                      ></span>
-                      {{ proveedor.activo ? 'Activo' : 'Inactivo' }}
-                    </span>
+                    <app-status-badge
+                      [label]="proveedor.activo ? 'Activo' : 'Inactivo'"
+                      [tone]="proveedor.activo ? 'success' : 'warning'"
+                    />
                   </td>
                   <td class="px-4 py-4">
                     <div class="flex items-center gap-1">
@@ -162,31 +161,20 @@ export class ProvidersComponent implements OnInit {
     });
   }
 
-  condicionIvaLabel(value: CondicionIvaProveedor): string {
-    const labels: Record<CondicionIvaProveedor, string> = {
-      RESPONSABLE_INSCRIPTO: "Resp. Inscripto",
-      MONOTRIBUTISTA: "Monotributista",
-      EXENTO: "Exento",
-    };
-    return labels[value];
+  condicionIvaLabel(value: Proveedor['condicionIva']): string {
+    return condicionIvaLabel(value, true);
   }
 
   filterProviders(): void {
-    const term = this.searchTerm.toLowerCase();
-    const estado = this.estadoFilter;
-    this.filteredProviders.set(this.allProviders().filter(
-      (p) => {
-        if (estado === "activos" && !p.activo) return false;
-        if (estado === "inactivos" && p.activo) return false;
-        return (
-          p.razonSocial.toLowerCase().includes(term) ||
-          p.cuit.toLowerCase().includes(term) ||
-          (p.email?.toLowerCase().includes(term) ?? false)
-        );
-      }
-    ).sort(
-      (a, b) => Number(b.activo) - Number(a.activo) || a.razonSocial.localeCompare(b.razonSocial),
-    ));
+    this.filteredProviders.set(
+      filtrarEntidades(
+        this.allProviders(),
+        this.searchTerm,
+        this.estadoFilter,
+        (p) => [p.razonSocial, p.cuit, p.email],
+        (a, b) => a.razonSocial.localeCompare(b.razonSocial),
+      ),
+    );
   }
 
   openForm(proveedor: Proveedor | null = null): void {
@@ -210,24 +198,18 @@ export class ProvidersComponent implements OnInit {
         this.closeForm();
         this.loadProviders();
       },
-      error: (err) => this.formError.set(err?.error?.message ?? "No se pudo guardar el proveedor.")
+      error: (err) => this.formError.set(extractErrorMessage(err, "No se pudo guardar el proveedor.")),
     });
   }
 
-  async toggleActivo(proveedor: Proveedor): Promise<void> {
-    if (proveedor.activo) {
-      const confirmado = await this.dialog.confirm({
-        title: "Dar de baja proveedor",
-        message: `¿Está seguro de dar de baja el proveedor "${proveedor.razonSocial}"?`,
-        confirmText: "Dar de baja",
-        tone: "danger",
-      });
-      if (!confirmado) return;
-    }
-
-    this.providersApi.update(proveedor.idProveedor, { activo: !proveedor.activo }).subscribe({
-      next: () => this.loadProviders(),
-      error: (err) => alert(err?.error?.message ?? "No se pudo actualizar el proveedor.")
+  toggleActivo(proveedor: Proveedor): Promise<void> {
+    return toggleEntidadActiva(this.dialog, {
+      activo: proveedor.activo,
+      confirmTitle: "Dar de baja proveedor",
+      confirmMessage: `¿Está seguro de dar de baja el proveedor "${proveedor.razonSocial}"?`,
+      request$: () => this.providersApi.update(proveedor.idProveedor, { activo: !proveedor.activo }),
+      onSuccess: () => this.loadProviders(),
+      errorFallback: "No se pudo actualizar el proveedor.",
     });
   }
 }

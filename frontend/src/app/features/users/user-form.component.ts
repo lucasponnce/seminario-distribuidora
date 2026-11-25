@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from "@angula
 
 import {
   CreateUsuarioPayload,
+  ROL_USUARIO_LABELS,
   ROLES_USUARIO,
   RolUsuario,
   UpdateUsuarioPayload,
@@ -192,13 +193,7 @@ export class UserFormComponent implements OnChanges {
   }
 
   rolLabel(value: RolUsuario): string {
-    const labels: Record<RolUsuario, string> = {
-      ADMINISTRADOR: "Administrador",
-      VENDEDOR: "Vendedor",
-      ENCARGADO_STOCK: "Encargado de Stock",
-      ENCARGADO_DEVOLUCION: "Encargado de Devoluciones",
-    };
-    return labels[value];
+    return ROL_USUARIO_LABELS[value];
   }
 
   onSubmit(): void {

@@ -1,17 +1,21 @@
-import { Component, inject, OnInit, signal } from "@angular/core";
+import { Component, computed, inject, OnInit, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { NgClass } from "@angular/common";
+import { DatePipe, NgClass } from "@angular/common";
 
 import { Lote } from "../../core/models/lote.model";
 import { LotesApiService } from "../../core/services/lotes/lotes.api.service";
 import { DialogService } from "../../core/services/dialog/dialog.service";
 import { AuthService } from "../../core/auth/auth.service";
+import { extractErrorMessage } from "../../core/utils/api-error.util";
+import { toggleEntidadActiva } from "../../core/utils/crud.util";
+import { BadgeTone, StatusBadgeComponent, toneForEstado } from "../shared/status-badge/status-badge.component";
+import { PaginationComponent } from "../shared/pagination/pagination.component";
 import { LoteFormComponent } from "./lote-form.component";
 
 @Component({
   selector: "app-lotes",
   standalone: true,
-  imports: [FormsModule, NgClass, LoteFormComponent],
+  imports: [FormsModule, DatePipe, NgClass, StatusBadgeComponent, PaginationComponent, LoteFormComponent],
   template: `
     <section class="mx-auto max-w-7xl space-y-6">
       <div class="flex items-end justify-between">
@@ -70,7 +74,7 @@ import { LoteFormComponent } from "./lote-form.component";
               </tr>
             </thead>
             <tbody class="text-[#1b1b1b]">
-              @for (lote of filteredLotes(); track lote.idLote) {
+              @for (lote of pagedLotes(); track lote.idLote) {
                 <tr
                   class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]"
                   [ngClass]="!lote.activo ? 'bg-[#f6f5f5] text-[#8b8586]' : ''"
@@ -82,24 +86,17 @@ import { LoteFormComponent } from "./lote-form.component";
                   <td class="px-3 py-4 font-mono text-xs font-semibold">{{ lote.numeroLote }}</td>
                   <td class="px-3 py-4 text-right font-semibold">{{ lote.cantidad }}</td>
                   <td class="px-3 py-4 whitespace-nowrap">
-                    <span
-                      class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                      [ngClass]="vencimientoClasses(lote)"
-                    >
-                      {{ formatFecha(lote.fechaVencimiento) }}
-                    </span>
+                    <app-status-badge
+                      [label]="(lote.fechaVencimiento | date:'dd/MM/yyyy':'UTC') ?? '—'"
+                      [tone]="vencimientoTone(lote)"
+                      [dot]="false"
+                    />
                   </td>
                   <td class="px-3 py-4">
-                    <span
-                      class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                      [ngClass]="lote.activo ? 'bg-[#e8f5e9] text-[#2e7d32]' : 'bg-[#fff3e0] text-[#ef6c00]'"
-                    >
-                      <span
-                        class="h-1.5 w-1.5 rounded-full"
-                        [ngClass]="lote.activo ? 'bg-[#2e7d32]' : 'bg-[#ef6c00]'"
-                      ></span>
-                      {{ lote.activo ? "Activo" : "Inactivo" }}
-                    </span>
+                    <app-status-badge
+                      [label]="lote.activo ? 'Activo' : 'Inactivo'"
+                      [tone]="lote.activo ? 'success' : 'warning'"
+                    />
                   </td>
                   <td class="px-3 py-4">
                     @if (!isReadOnly) {
@@ -137,6 +134,14 @@ import { LoteFormComponent } from "./lote-form.component";
             </tbody>
           </table>
         </div>
+
+        <app-pagination
+          [total]="filteredLotes().length"
+          [page]="page()"
+          [limit]="pageSize"
+          unitLabel="lotes"
+          (pageChange)="page.set($event)"
+        />
       </div>
 
       @if (showForm()) {
@@ -158,6 +163,13 @@ export class LotesComponent implements OnInit {
   readonly isReadOnly = this.authService.getCurrentUser()?.role === "administrador";
   readonly allLotes = signal<Lote[]>([]);
   readonly filteredLotes = signal<Lote[]>([]);
+  page = signal(1);
+  readonly pageSize = 20;
+
+  readonly pagedLotes = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.filteredLotes().slice(start, start + this.pageSize);
+  });
   searchTerm = "";
   estadoFilter = "todos";
   showForm = signal(false);
@@ -204,6 +216,7 @@ export class LotesComponent implements OnInit {
       result = result.sort((a, b) => Number(b.activo) - Number(a.activo));
     }
     this.filteredLotes.set(result);
+    this.page.set(1);
   }
 
   vencimientoStatus(lote: Lote): "vencido" | "proximo" | "vigente" | "sin-fecha" {
@@ -220,19 +233,8 @@ export class LotesComponent implements OnInit {
     return ranks[this.vencimientoStatus(lote)] ?? 3;
   }
 
-  formatFecha(value: string): string {
-    if (!value) return "—";
-    const [y, m, d] = value.slice(0, 10).split("-");
-    return `${d}/${m}/${y}`;
-  }
-
-  vencimientoClasses(lote: Lote): string {
-    const map: Record<string, string> = {
-      vencido: "bg-[#ffebee] text-[#ba1a1a]",
-      proximo: "bg-[#fff3e0] text-[#ef6c00]",
-      vigente: "bg-[#e8f5e9] text-[#2e7d32]",
-    };
-    return map[this.vencimientoStatus(lote)] ?? "bg-[#f3f3f3] text-[#4c4546]";
+  vencimientoTone(lote: Lote): BadgeTone {
+    return toneForEstado(this.vencimientoStatus(lote));
   }
 
   openForm(lote: Lote | null = null): void {
@@ -257,24 +259,18 @@ export class LotesComponent implements OnInit {
         this.closeForm();
         this.loadLotes();
       },
-      error: (err) => this.formError.set(err?.error?.message ?? "No se pudo guardar el lote.")
+      error: (err) => this.formError.set(extractErrorMessage(err, "No se pudo guardar el lote.")),
     });
   }
 
-  async toggleActivo(lote: Lote): Promise<void> {
-    if (lote.activo) {
-      const confirmado = await this.dialog.confirm({
-        title: "Dar de baja lote",
-        message: `¿Está seguro de dar de baja el lote "${lote.numeroLote}"?`,
-        confirmText: "Dar de baja",
-        tone: "danger",
-      });
-      if (!confirmado) return;
-    }
-
-    this.lotesApi.update(lote.idLote, { activo: !lote.activo }).subscribe({
-      next: () => this.loadLotes(),
-      error: (err) => alert(err?.error?.message ?? "No se pudo actualizar el lote.")
+  toggleActivo(lote: Lote): Promise<void> {
+    return toggleEntidadActiva(this.dialog, {
+      activo: lote.activo,
+      confirmTitle: "Dar de baja lote",
+      confirmMessage: `¿Está seguro de dar de baja el lote "${lote.numeroLote}"?`,
+      request$: () => this.lotesApi.update(lote.idLote, { activo: !lote.activo }),
+      onSuccess: () => this.loadLotes(),
+      errorFallback: "No se pudo actualizar el lote.",
     });
   }
 }
