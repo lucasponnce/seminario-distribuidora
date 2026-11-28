@@ -48,6 +48,10 @@ coverage/
 .temp/
 .tmp/
 
+# secrets
+/secrets/
+/backend/secrets/
+
 # Runtime data
 pids
 *.pid

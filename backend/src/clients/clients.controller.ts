@@ -17,22 +17,25 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { Rol } from '../generated/prisma/client';
 
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Rol.ADMINISTRADOR, Rol.VENDEDOR)
+@Roles(Rol.ADMINISTRADOR)
 @Controller('clients')
 export class ClientsController {
   constructor(private readonly clientsService: ClientsService) {}
 
   @Post()
+  @Roles(Rol.ADMINISTRADOR, Rol.VENDEDOR)
   create(@Body() dto: CreateClientDto) {
     return this.clientsService.create(dto);
   }
 
   @Get()
+  @Roles(Rol.ADMINISTRADOR, Rol.VENDEDOR)
   findAll() {
     return this.clientsService.findAll();
   }
 
   @Get(':id')
+  @Roles(Rol.ADMINISTRADOR, Rol.VENDEDOR)
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.clientsService.findOne(id);
   }

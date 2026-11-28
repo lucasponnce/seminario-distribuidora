@@ -30,11 +30,6 @@ export class ProductsController {
     return this.productsService.create(dto);
   }
 
-  @Get('barcode/:codigo')
-  async findByBarcode(@Param('codigo') codigo: string) {
-    return this.productsService.findByBarcode(codigo);
-  }
-
   @Get()
   findAll() {
     return this.productsService.findAll();
