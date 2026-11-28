@@ -50,6 +50,7 @@ coverage/
 
 # secrets
 /secrets/
+/backend/secrets/
 
 # Runtime data
 pids
