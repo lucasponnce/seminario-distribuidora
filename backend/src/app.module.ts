@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { NotificationsModule } from './notifications/notifications.module';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -19,9 +20,14 @@ import { ReportsModule } from './reports/reports.module';
 import { MailModule } from './mail/mail.module';
 import { WhatsappModule } from './whatsapp/whatsapp.module';
 import { StatisticsModule } from './statistics/statistics.module';
+import { BackupsModule } from './backups/backups.module';
 
 @Module({
   imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: ['.env', 'backend/.env'],
+    }),
     ThrottlerModule.forRoot({
       throttlers: [{ ttl: 60000, limit: 5 }],
       errorMessage: 'Demasiados intentos. Intente más tarde.',
@@ -45,6 +51,7 @@ import { StatisticsModule } from './statistics/statistics.module';
     WhatsappModule,
     NotificationsModule,
     StatisticsModule,
+    BackupsModule,
   ],
 })
 export class AppModule {}
