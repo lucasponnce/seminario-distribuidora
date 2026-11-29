@@ -10,8 +10,10 @@ import {
 } from '@angular/forms';
 
 import { Producto } from '../../core/models/producto.model';
+import { Lote } from '../../core/models/lote.model';
 import { CreateAjusteStockPayload } from '../../core/models/stock.model';
 import { ProductsApiService } from '../../core/services/products/products.api.service';
+import { LotesApiService } from '../../core/services/lotes/lotes.api.service';
 
 function deltaValidator(control: AbstractControl): ValidationErrors | null {
   const raw = control.value;
@@ -70,6 +72,28 @@ function motivoObligatorioValidator(control: AbstractControl): ValidationErrors 
               </p>
             }
             @if (form.get('idProducto')?.touched && form.get('idProducto')?.hasError('required')) {
+              <p class="mt-1 text-xs text-[#ba1a1a]">Requerido.</p>
+            }
+          </div>
+
+          <div>
+            <label for="idLote" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4c4546]">
+              Lote *
+            </label>
+            <select
+              id="idLote"
+              formControlName="idLote"
+              class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+              [style.border-color]="(form.get('idLote')?.touched && form.get('idLote')?.invalid) ? '#ba1a1a' : ''"
+            >
+              <option value="">Seleccionar...</option>
+              @for (lote of lotesDelProducto; track lote.idLote) {
+                <option [value]="lote.idLote">
+                  {{ lote.numeroLote }} — vence {{ lote.fechaVencimiento }} (cant: {{ lote.cantidad }})
+                </option>
+              }
+            </select>
+            @if (form.get('idLote')?.touched && form.get('idLote')?.hasError('required')) {
               <p class="mt-1 text-xs text-[#ba1a1a]">Requerido.</p>
             }
           </div>
@@ -168,14 +192,17 @@ export class AdjustFormComponent {
   errorMessage = '';
 
   productos = signal<Producto[]>([]);
+  lotes = signal<Lote[]>([]);
 
   private readonly fb = inject(FormBuilder);
   private readonly productsApi = inject(ProductsApiService);
+  private readonly lotesApi = inject(LotesApiService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   constructor() {
     this.form = this.fb.group({
       idProducto: ['' as number | '', [Validators.required]],
+      idLote: ['' as number | '', [Validators.required]],
       cantidad: [null as number | null, [Validators.required, deltaValidator]],
       motivo: ['', [Validators.required, motivoObligatorioValidator, Validators.maxLength(300)]],
     });
@@ -184,12 +211,23 @@ export class AdjustFormComponent {
       next: (prods) => this.productos.set(prods.filter((p) => p.activo)),
       error: () => this.setError('No se pudieron cargar los productos.'),
     });
+
+    this.lotesApi.getAll().subscribe({
+      next: (lotes) => this.lotes.set(lotes.filter((l) => l.activo)),
+      error: () => this.setError('No se pudieron cargar los lotes.'),
+    });
   }
 
   get productoSeleccionado(): Producto | null {
     const id = Number(this.form.get('idProducto')?.value);
     if (!id) return null;
     return this.productos().find((p) => p.idProducto === id) ?? null;
+  }
+
+  get lotesDelProducto(): Lote[] {
+    const id = Number(this.form.get('idProducto')?.value);
+    if (!id) return [];
+    return this.lotes().filter((l) => l.idProducto === id);
   }
 
   get stockResultante(): number | null {
@@ -225,6 +263,7 @@ export class AdjustFormComponent {
 
     this.save.emit({
       idProducto: Number(v.idProducto),
+      idLote: Number(v.idLote),
       cantidad: Number(v.cantidad),
       motivo,
     });

@@ -12,6 +12,10 @@ export class CreateAjusteStockDto {
   @IsNotEmpty()
   idProducto!: number;
 
+  @IsInt()
+  @IsNotEmpty()
+  idLote!: number;
+
   // Delta firmado: positivo ingresa stock, negativo lo egresa (RN-11)
   @IsInt()
   @NotEquals(0)

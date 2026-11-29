@@ -46,6 +46,7 @@ export interface FindMovimientosParams {
 
 export interface CreateAjusteStockPayload {
   idProducto: number;
+  idLote: number;
   cantidad: number;
   motivo: string;
 }

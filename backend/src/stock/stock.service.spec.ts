@@ -2,10 +2,14 @@ import { BadRequestException, ConflictException, NotFoundException } from '@nest
 import { StockService } from './stock.service';
 
 // Mock de Prisma: "doble" falso de la base de datos para probar la función aislada.
-const crearPrismaMock = (stockActual: number | null) => {
+const crearPrismaMock = (stockActual: number | null, loteCantidad: number | null = 10) => {
   const tx = {
     producto: {
       findUnique: jest.fn().mockResolvedValue(stockActual === null ? null : { idProducto: 1, stockActual }),
+      update: jest.fn().mockResolvedValue({}),
+    },
+    lote: {
+      findUnique: jest.fn().mockResolvedValue(loteCantidad === null ? null : { idLote: 1, idProducto: 1, cantidad: loteCantidad }),
       update: jest.fn().mockResolvedValue({}),
     },
     movimientoStock: {
@@ -24,7 +28,7 @@ describe('StockService.ajustar', () => {
     const { prisma } = crearPrismaMock(10); // Arrange
     const service = new StockService(prisma as any);
 
-    const promesa = service.ajustar({ idProducto: 1, cantidad: -11, motivo: 'merma' }, usuario); // Act
+    const promesa = service.ajustar({ idProducto: 1, idLote: 1, cantidad: -11, motivo: 'merma' }, usuario); // Act
 
     await expect(promesa).rejects.toThrow(ConflictException); // Assert
   });
@@ -33,7 +37,7 @@ describe('StockService.ajustar', () => {
     const { prisma, tx } = crearPrismaMock(10);
     const service = new StockService(prisma as any);
 
-    const resultado = await service.ajustar({ idProducto: 1, cantidad: -10, motivo: 'merma' }, usuario);
+    const resultado = await service.ajustar({ idProducto: 1, idLote: 1, cantidad: -10, motivo: 'merma' }, usuario);
 
     expect(resultado.stockNuevo).toBe(0);
     expect(tx.producto.update).toHaveBeenCalledWith(
@@ -45,7 +49,7 @@ describe('StockService.ajustar', () => {
     const { prisma } = crearPrismaMock(10);
     const service = new StockService(prisma as any);
 
-    const resultado = await service.ajustar({ idProducto: 1, cantidad: -9, motivo: 'merma' }, usuario);
+    const resultado = await service.ajustar({ idProducto: 1, idLote: 1, cantidad: -9, motivo: 'merma' }, usuario);
 
     expect(resultado.stockNuevo).toBe(1);
   });
@@ -55,7 +59,7 @@ describe('StockService.ajustar', () => {
     const { prisma } = crearPrismaMock(10);
     const service = new StockService(prisma as any);
 
-    const resultado = await service.ajustar({ idProducto: 1, cantidad: 50, motivo: 'conteo' }, usuario);
+    const resultado = await service.ajustar({ idProducto: 1, idLote: 1, cantidad: 50, motivo: 'conteo' }, usuario);
 
     expect(resultado.stockAnterior).toBe(10);
     expect(resultado.stockNuevo).toBe(60);
@@ -65,7 +69,7 @@ describe('StockService.ajustar', () => {
     const { prisma } = crearPrismaMock(10);
     const service = new StockService(prisma as any);
 
-    const resultado = await service.ajustar({ idProducto: 1, cantidad: 5, motivo: '  conteo  ' }, usuario);
+    const resultado = await service.ajustar({ idProducto: 1, idLote: 1, cantidad: 5, motivo: '  conteo  ' }, usuario);
 
     expect(resultado.tipoOperacion).toBe('AJUSTE');
     expect(resultado.referenciaId).toBeNull();
@@ -77,7 +81,7 @@ describe('StockService.ajustar', () => {
     const { prisma } = crearPrismaMock(10);
     const service = new StockService(prisma as any);
 
-    const promesa = service.ajustar({ idProducto: 1, cantidad: 5, motivo: motivo as any }, usuario);
+    const promesa = service.ajustar({ idProducto: 1, idLote: 1, cantidad: 5, motivo: motivo as any }, usuario);
 
     await expect(promesa).rejects.toThrow(BadRequestException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
@@ -88,7 +92,7 @@ describe('StockService.ajustar', () => {
     const { prisma } = crearPrismaMock(null);
     const service = new StockService(prisma as any);
 
-    const promesa = service.ajustar({ idProducto: 999, cantidad: 5, motivo: 'x' }, usuario);
+    const promesa = service.ajustar({ idProducto: 999, idLote: 1, cantidad: 5, motivo: 'x' }, usuario);
 
     await expect(promesa).rejects.toThrow(NotFoundException);
   });
@@ -97,7 +101,7 @@ describe('StockService.ajustar', () => {
     const { prisma, tx } = crearPrismaMock(0);
     const service = new StockService(prisma as any);
 
-    await expect(service.ajustar({ idProducto: 1, cantidad: -1, motivo: 'x' }, usuario)).rejects.toThrow();
+    await expect(service.ajustar({ idProducto: 1, idLote: 1, cantidad: -1, motivo: 'x' }, usuario)).rejects.toThrow();
 
     expect(tx.producto.update).not.toHaveBeenCalled();
     expect(tx.movimientoStock.create).not.toHaveBeenCalled();

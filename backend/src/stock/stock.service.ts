@@ -69,6 +69,23 @@ export class StockService {
         );
       }
 
+      const lote = await tx.lote.findUnique({
+        where: { idLote: dto.idLote },
+      });
+
+      if (!lote || lote.idProducto !== dto.idProducto) {
+        throw new NotFoundException(
+          `Lote con id ${dto.idLote} no encontrado para el producto ${dto.idProducto}`,
+        );
+      }
+
+      const cantidadLoteNueva = lote.cantidad + dto.cantidad;
+      if (cantidadLoteNueva < 0) {
+        throw new ConflictException(
+          `El ajuste dejaría el lote en ${cantidadLoteNueva} unidades. No puede ser negativo.`,
+        );
+      }
+
       const stockAnterior = producto.stockActual;
       const stockNuevo = stockAnterior + dto.cantidad;
 
@@ -77,6 +94,11 @@ export class StockService {
           `El ajuste dejaría el stock en ${stockNuevo}. El stock no puede ser negativo.`,
         );
       }
+
+      await tx.lote.update({
+        where: { idLote: dto.idLote },
+        data: { cantidad: cantidadLoteNueva },
+      });
 
       await tx.producto.update({
         where: { idProducto: dto.idProducto },
@@ -88,6 +110,7 @@ export class StockService {
         data: {
           idProducto: dto.idProducto,
           idUsuario: usuario.idUsuario,
+          idLote: dto.idLote,
           tipoOperacion: TipoMovimientoStock.AJUSTE,
           cantidad: dto.cantidad,
           stockAnterior,
