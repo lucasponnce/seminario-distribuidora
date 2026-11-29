@@ -174,7 +174,7 @@ model Lote {
   idLote           Int      @id @default(autoincrement()) @map("id_lote")
   idProducto       Int      @map("id_producto")
   numeroLote       String   @map("numero_lote") @db.VarChar(50)
-  cantidad         Int
+  cantidad         Int      @default(0)
   fechaVencimiento DateTime @map("fecha_vencimiento") @db.Date
   activo           Boolean  @default(true)
   fechaAlta        DateTime @default(now()) @map("fecha_alta")

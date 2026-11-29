@@ -14,7 +14,6 @@ export interface Lote {
 export interface CreateLotePayload {
   idProducto: number;
   numeroLote: string;
-  cantidad: number;
   fechaVencimiento: string;
   activo?: boolean;
 }

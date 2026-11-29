@@ -57,26 +57,6 @@ import { ProductsApiService } from "../../core/services/products/products.api.se
               }
             </div>
 
-            <div>
-              <label for="cantidad" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4c4546]">
-                Cantidad *
-              </label>
-              <input
-                id="cantidad"
-                type="number"
-                formControlName="cantidad"
-                min="0"
-                step="1"
-                class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
-                [style.border-color]="(form.get('cantidad')?.touched && form.get('cantidad')?.invalid) ? '#ba1a1a' : ''"
-              />
-              @if (form.get('cantidad')?.touched && form.get('cantidad')?.hasError('required')) {
-                <p class="mt-1 text-xs text-[#ba1a1a]">Requerido.</p>
-              }
-              @if (form.get('cantidad')?.touched && form.get('cantidad')?.hasError('min')) {
-                <p class="mt-1 text-xs text-[#ba1a1a]">Debe ser mayor o igual a 0.</p>
-              }
-            </div>
           </div>
 
           <div>
@@ -123,7 +103,7 @@ import { ProductsApiService } from "../../core/services/products/products.api.se
 export class LoteFormComponent implements OnChanges {
   @Input() lote: Lote | null = null;
   @Input() serverError: string | null = null;
-  @Output() save = new EventEmitter<Omit<Lote, "idLote" | "fechaAlta" | "producto" | "activo">>();
+  @Output() save = new EventEmitter<Omit<Lote, "idLote" | "fechaAlta" | "producto" | "activo" | "cantidad">>();
   @Output() cancel = new EventEmitter<void>();
 
   private readonly fb = inject(FormBuilder);
@@ -136,7 +116,6 @@ export class LoteFormComponent implements OnChanges {
     this.form = this.fb.group({
       idProducto: ["" as number | "", [Validators.required]],
       numeroLote: ["", [Validators.required, Validators.maxLength(50)]],
-      cantidad: [0, [Validators.required, Validators.min(0)]],
       fechaVencimiento: ["", [Validators.required]],
     });
 
@@ -150,7 +129,6 @@ export class LoteFormComponent implements OnChanges {
       this.form.patchValue({
         idProducto: this.lote.idProducto,
         numeroLote: this.lote.numeroLote,
-        cantidad: this.lote.cantidad,
         fechaVencimiento: this.toDateInputValue(this.lote.fechaVencimiento),
       });
     }
@@ -167,7 +145,6 @@ export class LoteFormComponent implements OnChanges {
     this.save.emit({
       idProducto: Number(v.idProducto),
       numeroLote: v.numeroLote.trim().toUpperCase(),
-      cantidad: Number(v.cantidad),
       fechaVencimiento: v.fechaVencimiento,
     });
   }

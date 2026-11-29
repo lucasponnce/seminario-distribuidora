@@ -25,7 +25,9 @@ export class LotesService {
     try {
       return await this.prisma.lote.create({
         data: {
-          ...dto,
+          idProducto: dto.idProducto,
+          numeroLote: dto.numeroLote,
+          cantidad: 0,
           fechaVencimiento: new Date(dto.fechaVencimiento),
         },
       });

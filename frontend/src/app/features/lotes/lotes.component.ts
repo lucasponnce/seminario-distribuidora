@@ -248,7 +248,7 @@ export class LotesComponent implements OnInit {
     this.editingLote = null;
   }
 
-  onSave(data: Omit<Lote, "idLote" | "fechaAlta" | "producto" | "activo">): void {
+  onSave(data: Omit<Lote, "idLote" | "fechaAlta" | "producto" | "activo" | "cantidad">): void {
     this.formError.set(null);
     const req$ = this.editingLote
       ? this.lotesApi.update(this.editingLote.idLote, data)
