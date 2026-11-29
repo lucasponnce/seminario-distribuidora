@@ -51,3 +51,24 @@ La verificación vive en el `update()` de cada servicio y **solo se dispara cuan
 | Proveedor | — | baja directa (ya lo bloquea la máquina de estados de Compra al confirmar, CU 31) |
 
 Todas devuelven `ConflictException` (409); el frontend las muestra con `alert()`.
+
+## Lotes: cantidad inicial
+Un lote se crea **sin cantidad** (`cantidad = 0` por default en el schema). El stock del lote se gestiona exclusivamente mediante ajustes de stock. Por eso `CreateLoteDto`/`CreateLotePayload` ya no incluyen `cantidad`, y el formulario de alta de lote no la solicita.
+
+## Ajuste de stock por lote
+`CreateAjusteStockDto`/`CreateAjusteStockPayload` requieren `idLote`. El servicio valida que el lote exista y pertenezca al producto; actualiza tanto `Producto.stockActual` como `Lote.cantidad`, y registra `idLote` en el `MovimientoStock`. El formulario de ajuste lista los lotes activos del producto seleccionado.
+
+## Teléfono obligatorio para Encargado de Stock
+El rol `ENCARGADO_STOCK` requiere teléfono (notificaciones WhatsApp). Validación en `CreateUserDto` (`@ValidateIf` + `@IsNotEmpty`) y en `UsersService` (alta y edición). El modelo `Usuario`/`CreateUsuarioPayload` incluye `telefono?: string | null`, y el formulario de usuario muestra el campo con validador dinámico según el rol.
+
+## Roles y navegación
+- Rutas y sidebar filtran por rol: categorías solo administrador; productos/inventario/clientes/proveedores según rol.
+- Login redirige según rol: administrador→`/dashboard`, vendedor→`/ventas`, encargado_stock→`/inventario`, encargado_devolucion→`/devoluciones`.
+- ABM de productos, clientes y proveedores: solo el administrador puede crear/editar/desactivar; otros roles solo lectura.
+
+## Dependencias backend
+- `@nestjs/config` y `googleapis` (backups integrados con Google Drive).
+
+## Documentación
+- `docs/DOCUMENTACION DISTRIBUIDORA.md` / `.docx` — documentación original del cliente.
+- `docs/Producto SW - Distribuidora.pdf` — documentación adicional del producto.
