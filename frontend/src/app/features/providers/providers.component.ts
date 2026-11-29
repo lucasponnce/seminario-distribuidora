@@ -6,6 +6,7 @@ import { condicionIvaLabel } from '../../core/models/cliente.model';
 import { Proveedor } from '../../core/models/proveedor.model';
 import { ProvidersApiService } from '../../core/services/providers/providers.api.service';
 import { DialogService } from '../../core/services/dialog/dialog.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { extractErrorMessage } from '../../core/utils/api-error.util';
 import { toggleEntidadActiva } from '../../core/utils/crud.util';
 import { filtrarEntidades } from '../../core/utils/filter.util';
@@ -23,13 +24,15 @@ import { ProviderFormComponent } from './provider-form.component';
           <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Proveedores</h2>
           <p class="mt-1 text-sm text-[#4c4546]">Gestione proveedores, cervecerías y distribuidores.</p>
         </div>
-        <button
-          (click)="openForm()"
-          class="inline-flex items-center gap-2 rounded-lg bg-[#000000] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#303030]"
-        >
-          <span class="material-symbols-outlined text-sm">add</span>
-          Nuevo proveedor
-        </button>
+        @if (canEdit) {
+          <button
+            (click)="openForm()"
+            class="inline-flex items-center gap-2 rounded-lg bg-[#000000] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#303030]"
+          >
+            <span class="material-symbols-outlined text-sm">add</span>
+            Nuevo proveedor
+          </button>
+        }
       </div>
 
       <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-sm">
@@ -93,25 +96,27 @@ import { ProviderFormComponent } from './provider-form.component';
                   </td>
                   <td class="px-4 py-4">
                     <div class="flex items-center gap-1">
-                      @if (proveedor.activo) {
+                      @if (canEdit) {
+                        @if (proveedor.activo) {
+                          <button
+                            (click)="openForm(proveedor)"
+                            class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
+                            aria-label="Editar"
+                          >
+                            <span class="material-symbols-outlined text-[18px]">edit</span>
+                          </button>
+                        }
                         <button
-                          (click)="openForm(proveedor)"
-                          class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
-                          aria-label="Editar"
+                          (click)="toggleActivo(proveedor)"
+                          class="rounded p-1 transition hover:bg-[#f3f3f3]"
+                          [ngClass]="proveedor.activo ? 'text-[#ef6c00]' : 'text-[#2e7d32]'"
+                          [attr.aria-label]="proveedor.activo ? 'Desactivar' : 'Activar'"
                         >
-                          <span class="material-symbols-outlined text-[18px]">edit</span>
+                          <span class="material-symbols-outlined text-[18px]">
+                            {{ proveedor.activo ? 'toggle_on' : 'toggle_off' }}
+                          </span>
                         </button>
                       }
-                      <button
-                        (click)="toggleActivo(proveedor)"
-                        class="rounded p-1 transition hover:bg-[#f3f3f3]"
-                        [ngClass]="proveedor.activo ? 'text-[#ef6c00]' : 'text-[#2e7d32]'"
-                        [attr.aria-label]="proveedor.activo ? 'Desactivar' : 'Activar'"
-                      >
-                        <span class="material-symbols-outlined text-[18px]">
-                          {{ proveedor.activo ? 'toggle_on' : 'toggle_off' }}
-                        </span>
-                      </button>
                     </div>
                   </td>
                 </tr>
@@ -141,6 +146,8 @@ import { ProviderFormComponent } from './provider-form.component';
 export class ProvidersComponent implements OnInit {
   private readonly providersApi = inject(ProvidersApiService);
   private readonly dialog = inject(DialogService);
+  private readonly authService = inject(AuthService);
+  readonly canEdit = this.authService.getCurrentUser()?.role === 'administrador';
 
   readonly allProviders = signal<Proveedor[]>([]);
   readonly filteredProviders = signal<Proveedor[]>([]);

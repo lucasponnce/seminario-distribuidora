@@ -56,15 +56,15 @@ export class SidebarComponent {
   private readonly router = inject(Router);
 
   private readonly navItems: NavItem[] = [
-    { label: 'Panel principal', path: '/dashboard', icon: 'dashboard' },
+    { label: 'Panel principal', path: '/dashboard', icon: 'dashboard', roles: ['administrador'] },
     {
       label: 'Inventario',
       path: '/inventario',
       icon: 'inventory_2',
-      roles: ['administrador', 'encargado_stock'],
+      roles: ['administrador', 'encargado_stock', 'vendedor'],
     },
-    { label: 'Categorías', path: '/categorias', icon: 'category' },
-    { label: 'Productos', path: '/productos', icon: 'wine_bar' },
+    { label: 'Categorías', path: '/categorias', icon: 'category', roles: ['administrador'] },
+    { label: 'Productos', path: '/productos', icon: 'wine_bar', roles: ['administrador', 'encargado_stock', 'vendedor'] },
     {
       label: 'Lotes',
       path: '/lotes',
@@ -89,8 +89,8 @@ export class SidebarComponent {
       icon: 'history',
       roles: ['administrador', 'encargado_stock'],
     },
-    { label: 'Proveedores', path: '/proveedores', icon: 'conveyor_belt' },
-    { label: 'Clientes', path: '/clientes', icon: 'group' },
+    { label: 'Proveedores', path: '/proveedores', icon: 'conveyor_belt', roles: ['administrador', 'encargado_stock'] },
+    { label: 'Clientes', path: '/clientes', icon: 'group', roles: ['administrador', 'vendedor'] },
     {
       label: 'Usuarios',
       path: '/usuarios',

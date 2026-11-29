@@ -116,7 +116,16 @@ export class LoginComponent {
     this.isSubmitting = true;
     this.errorMessage.set("");
     this.authService.login(this.loginForm.getRawValue()).subscribe({
-      next: () => this.router.navigateByUrl("/dashboard"),
+      next: () => {
+        const role = this.authService.getCurrentUser()?.role;
+        const landing: Record<string, string> = {
+          administrador: '/dashboard',
+          vendedor: '/ventas',
+          encargado_stock: '/inventario',
+          encargado_devolucion: '/devoluciones',
+        };
+        this.router.navigateByUrl(landing[role ?? ''] ?? '/dashboard');
+      },
       error: (err) => {
         this.isSubmitting = false;
         this.errorMessage.set(

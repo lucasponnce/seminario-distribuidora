@@ -36,15 +36,19 @@ export const routes: Routes = [
       {
         path: 'inventario',
         canActivate: [roleGuard],
-        data: { roles: ['administrador', 'encargado_stock'] },
+        data: { roles: ['administrador', 'encargado_stock', 'vendedor'] },
         loadComponent: () => import('./features/inventory/inventory.component').then((m) => m.InventoryComponent),
       },
       {
         path: 'categorias',
+        canActivate: [roleGuard],
+        data: { roles: ['administrador'] },
         loadComponent: () => import('./features/categories/categories.component').then((m) => m.CategoriesComponent),
       },
       {
         path: 'productos',
+        canActivate: [roleGuard],
+        data: { roles: ['administrador', 'encargado_stock', 'vendedor'] },
         loadComponent: () => import('./features/products/products.component').then((m) => m.ProductsComponent),
       },
       {
@@ -78,6 +82,8 @@ export const routes: Routes = [
       },
       {
         path: 'clientes',
+        canActivate: [roleGuard],
+        data: { roles: ['administrador', 'vendedor'] },
         loadComponent: () => import('./features/customers/customers.component').then((m) => m.CustomersComponent),
       },
       {
@@ -88,6 +94,8 @@ export const routes: Routes = [
       },
       {
         path: 'proveedores',
+        canActivate: [roleGuard],
+        data: { roles: ['administrador', 'encargado_stock'] },
         loadComponent: () => import('./features/providers/providers.component').then((m) => m.ProvidersComponent),
       },
       {

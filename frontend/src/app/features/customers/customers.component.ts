@@ -10,6 +10,7 @@ import { filtrarEntidades } from '../../core/utils/filter.util';
 import { StatusBadgeComponent } from '../shared/status-badge/status-badge.component';
 import { PaginationComponent } from '../shared/pagination/pagination.component';
 import { CustomerFormComponent } from './customer-form.component';
+import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
   selector: 'app-customers',
@@ -101,16 +102,18 @@ import { CustomerFormComponent } from './customer-form.component';
                           <span class="material-symbols-outlined text-[18px]">edit</span>
                         </button>
                       }
-                      <button
-                        (click)="toggleActivo(cliente)"
-                        class="rounded p-1 transition hover:bg-[#f3f3f3]"
-                        [ngClass]="cliente.activo ? 'text-[#ef6c00]' : 'text-[#2e7d32]'"
-                        [attr.aria-label]="cliente.activo ? 'Desactivar' : 'Activar'"
-                      >
-                        <span class="material-symbols-outlined text-[18px]">
-                          {{ cliente.activo ? 'toggle_on' : 'toggle_off' }}
-                        </span>
-                      </button>
+                      @if (canDelete) {
+                        <button
+                          (click)="toggleActivo(cliente)"
+                          class="rounded p-1 transition hover:bg-[#f3f3f3]"
+                          [ngClass]="cliente.activo ? 'text-[#ef6c00]' : 'text-[#2e7d32]'"
+                          [attr.aria-label]="cliente.activo ? 'Desactivar' : 'Activar'"
+                        >
+                          <span class="material-symbols-outlined text-[18px]">
+                            {{ cliente.activo ? 'toggle_on' : 'toggle_off' }}
+                          </span>
+                        </button>
+                      }
                     </div>
                   </td>
                 </tr>
@@ -148,6 +151,9 @@ import { CustomerFormComponent } from './customer-form.component';
 export class CustomersComponent implements OnInit {
   private readonly clientsApi = inject(ClientsApiService);
   private readonly dialog = inject(DialogService);
+  private readonly authService = inject(AuthService);
+
+  readonly canDelete = this.authService.getCurrentUser()?.role === 'administrador';
 
   readonly allClients = signal<Cliente[]>([]);
   readonly filteredClients = signal<Cliente[]>([]);

@@ -7,6 +7,7 @@ import { Categoria } from "../../core/models/categoria.model";
 import { ProductsApiService } from "../../core/services/products/products.api.service";
 import { CategoriesApiService } from "../../core/services/categories/categories.api.service";
 import { DialogService } from "../../core/services/dialog/dialog.service";
+import { AuthService } from "../../core/auth/auth.service";
 import { extractErrorMessage } from "../../core/utils/api-error.util";
 import { toggleEntidadActiva } from "../../core/utils/crud.util";
 import { filtrarEntidades } from "../../core/utils/filter.util";
@@ -24,13 +25,15 @@ import { ProductFormComponent } from "./product-form.component";
           <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Productos</h2>
           <p class="mt-1 text-sm text-[#4c4546]">Catálogo y lista de precios de la distribuidora.</p>
         </div>
-        <button
-          (click)="openForm()"
-          class="inline-flex items-center gap-2 rounded-lg bg-[#000000] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#303030]"
-        >
-          <span class="material-symbols-outlined text-sm">add</span>
-          Nuevo producto
-        </button>
+        @if (canEdit) {
+          <button
+            (click)="openForm()"
+            class="inline-flex items-center gap-2 rounded-lg bg-[#000000] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#303030]"
+          >
+            <span class="material-symbols-outlined text-sm">add</span>
+            Nuevo producto
+          </button>
+        }
       </div>
 
       <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-sm">
@@ -102,25 +105,27 @@ import { ProductFormComponent } from "./product-form.component";
                   </td>
                   <td class="px-3 py-4">
                     <div class="flex items-center gap-1">
-                      @if (prod.activo) {
+                      @if (canEdit) {
+                        @if (prod.activo) {
+                          <button
+                            (click)="openForm(prod)"
+                            class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
+                            aria-label="Editar"
+                          >
+                            <span class="material-symbols-outlined text-[18px]">edit</span>
+                          </button>
+                        }
                         <button
-                          (click)="openForm(prod)"
-                          class="rounded p-1 text-[#4c4546] transition hover:bg-[#f3f3f3] hover:text-[#1b1b1b]"
-                          aria-label="Editar"
+                          (click)="toggleActivo(prod)"
+                          class="rounded p-1 transition hover:bg-[#f3f3f3]"
+                          [ngClass]="prod.activo ? 'text-[#ef6c00]' : 'text-[#2e7d32]'"
+                          [attr.aria-label]="prod.activo ? 'Desactivar' : 'Activar'"
                         >
-                          <span class="material-symbols-outlined text-[18px]">edit</span>
+                          <span class="material-symbols-outlined text-[18px]">
+                            {{ prod.activo ? "toggle_on" : "toggle_off" }}
+                          </span>
                         </button>
                       }
-                      <button
-                        (click)="toggleActivo(prod)"
-                        class="rounded p-1 transition hover:bg-[#f3f3f3]"
-                        [ngClass]="prod.activo ? 'text-[#ef6c00]' : 'text-[#2e7d32]'"
-                        [attr.aria-label]="prod.activo ? 'Desactivar' : 'Activar'"
-                      >
-                        <span class="material-symbols-outlined text-[18px]">
-                          {{ prod.activo ? "toggle_on" : "toggle_off" }}
-                        </span>
-                      </button>
                     </div>
                   </td>
                 </tr>
@@ -151,6 +156,8 @@ export class ProductsComponent implements OnInit {
   private readonly productsApi = inject(ProductsApiService);
   private readonly categoriesApi = inject(CategoriesApiService);
   private readonly dialog = inject(DialogService);
+  private readonly authService = inject(AuthService);
+  readonly canEdit = this.authService.getCurrentUser()?.role === 'administrador';
 
   readonly allProducts = signal<Producto[]>([]);
   readonly filteredProducts = signal<Producto[]>([]);
