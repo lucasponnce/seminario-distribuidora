@@ -7,6 +7,7 @@ import {
   Matches,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import { Rol } from '../../generated/prisma/client';
 
@@ -37,7 +38,8 @@ export class CreateUserDto {
   @IsNotEmpty()
   rol!: Rol;
 
-  @IsOptional()
+  @ValidateIf((o) => o.rol === Rol.ENCARGADO_STOCK)
+  @IsNotEmpty({ message: 'El teléfono es obligatorio para el Encargado de Stock.' })
   @IsString()
   @MaxLength(20)
   @Matches(/^\+?[\d\s\-()]{8,20}$/, {

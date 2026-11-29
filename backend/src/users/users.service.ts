@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Rol } from '../generated/prisma/client';
@@ -15,6 +16,11 @@ export class UsersService {
 
   // Creamos un usuario
   async create(dto: CreateUserDto) {
+    // El Encargado de Stock requiere teléfono (notificaciones WhatsApp)
+    if (dto.rol === Rol.ENCARGADO_STOCK && !dto.telefono?.trim()) {
+      throw new BadRequestException('El teléfono es obligatorio para el Encargado de Stock.');
+    }
+
     // Acá verificamos que el email y el username no estén en uso
     const existe = await this.prisma.usuario.findFirst({
       where: {
@@ -134,6 +140,17 @@ export class UsersService {
           );
         }
       }
+    }
+
+    // Validación de teléfono para Encargado de Stock (alta o modificación)
+    const usuarioActual = await this.prisma.usuario.findUnique({
+      where: { idUsuario: id },
+    });
+    const rolFinal = dto.rol ?? usuarioActual?.rol;
+    const telefonoFinal =
+      dto.telefono !== undefined ? dto.telefono : usuarioActual?.telefono;
+    if (rolFinal === Rol.ENCARGADO_STOCK && !telefonoFinal?.trim()) {
+      throw new BadRequestException('El teléfono es obligatorio para el Encargado de Stock.');
     }
 
     // Si se cambia el email o el username, verificamos que no estén en uso por otro usuario

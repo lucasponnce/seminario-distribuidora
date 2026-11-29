@@ -23,6 +23,7 @@ export interface Usuario {
   rol: RolUsuario;
   activo: boolean;
   fechaAlta: string;
+  telefono?: string | null;
 }
 
 export interface CreateUsuarioPayload {
@@ -32,6 +33,7 @@ export interface CreateUsuarioPayload {
   username: string;
   password: string;
   rol: RolUsuario;
+  telefono?: string | null;
 }
 
 export type UpdateUsuarioPayload = Partial<CreateUsuarioPayload> & { activo?: boolean };

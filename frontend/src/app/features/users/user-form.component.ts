@@ -117,6 +117,22 @@ export type UserSubmitEvent =
             }
 
             <div>
+              <label for="telefono" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4c4546]">
+                Teléfono
+              </label>
+              <input
+                id="telefono"
+                formControlName="telefono"
+                maxlength="20"
+                class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+                [style.border-color]="(form.get('telefono')?.touched && form.get('telefono')?.invalid) ? '#ba1a1a' : ''"
+              />
+              @if (form.get('telefono')?.touched && form.get('telefono')?.hasError('required')) {
+                <p class="mt-1 text-xs text-[#ba1a1a]">El teléfono es obligatorio para el Encargado de Stock.</p>
+              }
+            </div>
+
+            <div>
               <label for="rol" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4c4546]">
                 Rol *
               </label>
@@ -174,8 +190,22 @@ export class UserFormComponent implements OnChanges {
       username: ["", [Validators.required, Validators.maxLength(50)]],
       email: ["", [Validators.required, Validators.maxLength(100), Validators.email]],
       password: ["", [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
+      telefono: [""],
       rol: ["VENDEDOR", [Validators.required]],
     });
+    this.applyTelefonoValidators(this.form.get("rol")?.value);
+    this.form.get("rol")?.valueChanges.subscribe((rol) => this.applyTelefonoValidators(rol));
+  }
+
+  private applyTelefonoValidators(rol: string | null): void {
+    const ctrl = this.form.get("telefono");
+    if (!ctrl) return;
+    if (rol === "ENCARGADO_STOCK") {
+      ctrl.setValidators([Validators.required]);
+    } else {
+      ctrl.clearValidators();
+    }
+    ctrl.updateValueAndValidity();
   }
 
   ngOnChanges(): void {
@@ -205,6 +235,7 @@ export class UserFormComponent implements OnChanges {
       username: value.username.trim(),
       email: value.email.trim(),
       rol: value.rol as RolUsuario,
+      telefono: value.telefono?.trim() || null,
     };
     if (this.usuario) {
       this.save.emit({ modo: "editar", data: { ...base } });
