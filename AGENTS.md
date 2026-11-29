@@ -3,8 +3,7 @@
 ## Regla principal
 Antes de responder cualquier pregunta sobre requisitos, dominio, roles, reglas de negocio o decisiones del sistema (tanto si se trata de implementar como de opinar o corregir algo), **leé primero la documentación del proyecto**:
 
-- **`docs/DOCUMENTACION DISTRIBUIDORA.md`** — versión en Markdown, es la fuente de lectura para los agentes.
-- **`docs/DOCUMENTACION DISTRIBUIDORA.docx`** — archivo original entregado por el cliente (no se lee, solo respaldo).
+- **`docs/Producto SW - Distribuidora.pdf`** — documentación del producto (fuente de lectura para los agentes).
 
 ## Contexto del proyecto
 Sistema web para una distribuidora mayorista de bebidas. Monorepo con dos carpetas:
