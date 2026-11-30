@@ -326,30 +326,6 @@ import { extractErrorMessage } from '../../core/utils/api-error.util';
           (cancel)="closeForm()"
         ></app-sale-form>
       }
-
-      @if (errorModalMsg()) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div class="w-full max-w-md rounded-xl border border-[#e2e8f0] bg-white p-6 shadow-xl space-y-4">
-            <div class="space-y-1.5">
-              <h3 class="text-base font-bold text-[#991b1b]">
-                No se pudo completar la operación
-              </h3>
-              <p class="text-xs text-[#475569] leading-relaxed">
-                {{ errorModalMsg() }}
-              </p>
-            </div>
-            <div class="flex justify-end pt-2">
-              <button
-                type="button"
-                (click)="errorModalMsg.set(null)"
-                class="rounded-lg bg-[#0f172a] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e293b] transition-colors"
-              >
-                Entendido
-              </button>
-            </div>
-          </div>
-        </div>
-      }
     </section>
   `,
 })
@@ -359,8 +335,6 @@ export class SalesComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly dialog = inject(DialogService);
   private readonly alertasService = inject(AlertasStockService);
-
-  readonly errorModalMsg = signal<string | null>(null);
 
   readonly isVendedor = this.authService.getCurrentUser()?.role === 'vendedor';
   readonly allVentas = signal<Venta[]>([]);
@@ -495,7 +469,7 @@ export class SalesComponent implements OnInit {
       },
       error: (err) => {
         this.isConfirming.set(false);
-        this.errorModalMsg.set(extractErrorMessage(err, 'No se pudo confirmar la venta.'));
+        void this.dialog.alert(extractErrorMessage(err, 'No se pudo confirmar la venta.'));
       },
     });
   }
@@ -511,7 +485,7 @@ export class SalesComponent implements OnInit {
 
     this.salesApi.cancelar(venta.idVenta).subscribe({
       next: () => this.loadVentas(),
-      error: (err) => this.errorModalMsg.set(extractErrorMessage(err, 'No se pudo cancelar la venta.')),
+      error: (err) => void this.dialog.alert(extractErrorMessage(err, 'No se pudo cancelar la venta.')),
     });
   }
 
@@ -525,7 +499,7 @@ export class SalesComponent implements OnInit {
 
     this.salesApi.entregar(venta.idVenta).subscribe({
       next: () => this.loadVentas(),
-      error: (err) => this.errorModalMsg.set(extractErrorMessage(err, 'No se pudo entregar la venta.')),
+      error: (err) => void this.dialog.alert(extractErrorMessage(err, 'No se pudo entregar la venta.')),
     });
   }
 }
