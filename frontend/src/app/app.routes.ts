@@ -1,6 +1,8 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 
 import { authGuard } from './core/auth/auth.guard';
+import { AuthService } from './core/auth/auth.service';
 import { guestGuard } from './core/auth/guest.guard';
 import { roleGuard } from './core/auth/role.guard';
 import { LayoutComponent } from './features/layout/layout.component';
@@ -28,9 +30,27 @@ export const routes: Routes = [
     component: LayoutComponent,
     canActivate: [authGuard],
     children: [
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      {
+        path: '',
+        pathMatch: 'full',
+        canActivate: [
+          () => {
+            const auth = inject(AuthService);
+            const router = inject(Router);
+            const role = auth.getCurrentUser()?.role;
+            if (role === 'administrador') return router.createUrlTree(['/dashboard']);
+            if (role === 'encargado_stock') return router.createUrlTree(['/productos']);
+            if (role === 'vendedor') return router.createUrlTree(['/ventas']);
+            if (role === 'encargado_devolucion') return router.createUrlTree(['/devoluciones']);
+            return router.createUrlTree(['/login']);
+          },
+        ],
+        children: [],
+      },
       {
         path: 'dashboard',
+        canActivate: [roleGuard],
+        data: { roles: ['administrador'] },
         loadComponent: () => import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
       },
       {
@@ -103,6 +123,12 @@ export const routes: Routes = [
         canActivate: [roleGuard],
         data: { roles: ['administrador', 'encargado_stock'] },
         loadComponent: () => import('./features/trazabilidad/trazabilidad.component').then((m) => m.TrazabilidadComponent),
+      },
+      {
+        path: 'copias-seguridad',
+        canActivate: [roleGuard],
+        data: { roles: ['administrador'] },
+        loadComponent: () => import('./features/backups/backups.component').then((m) => m.BackupsComponent),
       },
       {
         path: 'auditoria',

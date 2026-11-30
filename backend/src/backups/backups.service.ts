@@ -39,7 +39,9 @@ export class BackupsService {
     const refreshToken = this.config.get<string>('GOOGLE_OAUTH_REFRESH_TOKEN');
 
     if (!clientId || !clientSecret || !refreshToken) {
-      throw new Error('Faltan credenciales OAuth2 de Google Drive en el entorno.');
+      this.logger.warn('Faltan credenciales OAuth2 de Google Drive en el entorno. Backups en la nube deshabilitados.');
+      this.drive = null as any;
+      return;
     }
 
     const oauth2Client = new google.auth.OAuth2(clientId, clientSecret);
@@ -50,12 +52,21 @@ export class BackupsService {
 
   @Cron('0 3 * * *')
   async handleScheduledBackup() {
+    if (!this.drive) {
+      this.logger.warn('Backup omitido: Google Drive no configurado.');
+      return;
+    }
     this.logger.log('Iniciando backup automático hacia Google Drive...');
     await this.createBackup();
     await this.cleanOldBackups();
   }
 
   async createBackup() {
+    if (!this.drive) {
+      throw new InternalServerErrorException(
+        'Google Drive no está configurado (faltan credenciales OAuth2).',
+      );
+    }
     if (this.isRunning) {
       throw new InternalServerErrorException('Ya hay un backup en ejecución.');
     }
@@ -95,9 +106,10 @@ export class BackupsService {
       this.logger.log(`Backup subido a Drive: ${data.name} (${data.id})`);
       return {
         id: data.id,
-        filename: data.name,
-        sizeBytes: Number(data.size ?? 0),
-        createdAt: data.createdTime,
+        name: data.name,
+        size: Number(data.size ?? 0),
+        createdTime: data.createdTime,
+        message: 'Copia de seguridad generada y subida a Google Drive correctamente.',
       };
     } catch (error) {
       this.logger.error('Error al crear/subir backup a Google Drive', error);
@@ -111,6 +123,11 @@ export class BackupsService {
   }
 
   async listBackups() {
+    if (!this.drive) {
+      throw new InternalServerErrorException(
+        'Google Drive no está configurado (faltan credenciales OAuth2).',
+      );
+    }
     const { data } = await this.drive.files.list({
       q: `'${this.folderId}' in parents and trashed = false and name contains '.dump'`,
       fields: 'files(id, name, size, createdTime)',
@@ -119,9 +136,9 @@ export class BackupsService {
 
     return (data.files ?? []).map((f) => ({
       id: f.id,
-      filename: f.name,
-      sizeBytes: Number(f.size ?? 0),
-      createdAt: f.createdTime,
+      name: f.name,
+      size: Number(f.size ?? 0),
+      createdTime: f.createdTime,
     }));
   }
 
@@ -131,10 +148,10 @@ export class BackupsService {
     const deleted: string[] = [];
 
     for (const b of backups) {
-      if (!b.id || !b.filename || !b.createdAt) continue;
-      if (new Date(b.createdAt).getTime() < cutoff) {
+      if (!b.id || !b.name || !b.createdTime) continue;
+      if (new Date(b.createdTime).getTime() < cutoff) {
         await this.drive.files.delete({ fileId: b.id });
-        deleted.push(b.filename);
+        deleted.push(b.name);
       }
     }
 

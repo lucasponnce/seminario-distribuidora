@@ -35,13 +35,15 @@ import { DialogService } from '../../../core/services/dialog/dialog.service';
           </div>
 
           <div class="mt-6 flex justify-end gap-3">
-            <button
-              type="button"
-              class="rounded-lg border border-outline-variant px-4 py-2 text-sm font-semibold text-on-surface transition hover:bg-surface-container-low"
-              (click)="onCancel()"
-            >
-              {{ req.options.cancelText ?? 'Cancelar' }}
-            </button>
+            @if (req.options.cancelText !== '') {
+              <button
+                type="button"
+                class="rounded-lg border border-outline-variant px-4 py-2 text-sm font-semibold text-on-surface transition hover:bg-surface-container-low"
+                (click)="onCancel()"
+              >
+                {{ req.options.cancelText ?? 'Cancelar' }}
+              </button>
+            }
             <button
               type="button"
               autofocus

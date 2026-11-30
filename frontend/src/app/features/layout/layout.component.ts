@@ -22,7 +22,7 @@ import { SidebarComponent } from '../shared/sidebar/sidebar.component';
       <div class="ml-[260px] flex min-h-screen flex-col">
         <app-header />
         <div class="mt-16 flex flex-1 flex-col">
-          <main class="flex-1 overflow-y-auto bg-background p-8">
+          <main class="flex-1 overflow-y-auto bg-background p-5 lg:p-6">
             <router-outlet />
           </main>
         </div>

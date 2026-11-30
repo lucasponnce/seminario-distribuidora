@@ -24,6 +24,7 @@ export class AuthService {
           id: String(payload.sub),
           email: payload.username,
           name: payload.username,
+          firstName: payload.nombre,
           role: mapBackendRole(payload.rol),
         };
         return { accessToken: access_token, user };

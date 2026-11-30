@@ -29,6 +29,16 @@ export class DialogService {
     });
   }
 
+  alert(message: string, title = 'No se pudo completar la operación'): Promise<boolean> {
+    return this.confirm({
+      title,
+      message,
+      confirmText: 'Entendido',
+      cancelText: '',
+      tone: 'danger',
+    });
+  }
+
   resolve(value: boolean): void {
     const current = this._request();
     this._request.set(null);

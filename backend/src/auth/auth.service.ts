@@ -51,6 +51,7 @@ export class AuthService {
       sub: usuario.idUsuario,
       username: usuario.username,
       rol: usuario.rol,
+      nombre: usuario.nombre,
     };
 
     // Acá generamos el token

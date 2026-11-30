@@ -307,7 +307,7 @@ export class PurchasesComponent implements OnInit {
         this.loadCompras();
         this.alertasService.refresh();
       },
-      error: (err) => alert(extractErrorMessage(err, 'No se pudo confirmar la compra.')),
+      error: (err) => void this.dialog.alert(extractErrorMessage(err, 'No se pudo confirmar la compra.')),
     });
   }
 
@@ -322,7 +322,7 @@ export class PurchasesComponent implements OnInit {
 
     this.purchasesApi.cancelar(compra.idCompra).subscribe({
       next: () => this.loadCompras(),
-      error: (err) => alert(extractErrorMessage(err, 'No se pudo cancelar la compra.')),
+      error: (err) => void this.dialog.alert(extractErrorMessage(err, 'No se pudo cancelar la compra.')),
     });
   }
 }

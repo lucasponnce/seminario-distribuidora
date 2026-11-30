@@ -98,6 +98,12 @@ export class SidebarComponent {
       roles: ['administrador'],
     },
     {
+      label: 'Copias de seguridad',
+      path: '/copias-seguridad',
+      icon: 'backup',
+      roles: ['administrador'],
+    },
+    {
       label: 'Devoluciones',
       path: '/devoluciones',
       icon: 'assignment_return',

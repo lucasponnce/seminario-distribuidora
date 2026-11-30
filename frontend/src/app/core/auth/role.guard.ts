@@ -18,5 +18,5 @@ export const roleGuard: CanActivateFn = (
     return true;
   }
 
-  return router.createUrlTree(['/dashboard'], { queryParams: { denied: true } });
+  return router.createUrlTree(['/']);
 };
