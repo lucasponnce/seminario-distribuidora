@@ -1,5 +1,7 @@
 # compiled output
 dist/
+dist.rootbackup/
+prisma.rootbackup/
 build/
 
 # dependencies

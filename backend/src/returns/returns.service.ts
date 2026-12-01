@@ -53,11 +53,10 @@ export class ReturnsService {
         this.validarDetalles(dto.detalles, venta, devolucion.idVenta, idDevolucion);
       }
 
-      const { count } = await tx.devolucion.updateMany({
-        where: { idDevolucion, estado: EstadoDevolucion.PENDIENTE },
+      await tx.devolucion.update({
+        where: { idDevolucion },
         data: { motivo: dto.motivo?.trim() ?? devolucion.motivo },
       });
-      if (!count) throw new ConflictException('La devolución ya fue resuelta.');
 
       if (dto.detalles) {
         await tx.detalleDevolucion.deleteMany({ where: { idDevolucion } });
@@ -91,11 +90,10 @@ export class ReturnsService {
       const observaciones = dto.observaciones?.trim() || null;
       if (dto.estado === EstadoDevolucion.RECHAZADA && !observaciones) throw new BadRequestException('Las observaciones son obligatorias al rechazar.');
 
-      const { count } = await tx.devolucion.updateMany({
-        where: { idDevolucion, estado: EstadoDevolucion.PENDIENTE },
+      await tx.devolucion.update({
+        where: { idDevolucion },
         data: { estado: dto.estado, idUsuarioRevision: usuario.idUsuario, fechaResolucion: new Date(), observaciones },
       });
-      if (!count) throw new ConflictException('La devolución ya fue resuelta.');
 
       if (dto.estado === EstadoDevolucion.ACEPTADA) {
         for (const detalle of devolucion.detalles) await this.reingresarAlStock(tx, devolucion, detalle, usuario);
