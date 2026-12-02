@@ -8,7 +8,6 @@ import { Producto } from '../../models/producto.model';
 export interface CreateProductPayload {
   idCategoria: number;
   codigoInterno: string;
-  codigoBarras?: string | null;
   descripcion?: string | null;
   unidadMedida?: string | null;
   precioCosto: number;

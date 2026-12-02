@@ -17,32 +17,19 @@ import { CategoriesApiService } from "../../core/services/categories/categories.
         </h3>
 
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-5">
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4c4546]">
-                Código interno *
-              </label>
-              <input
-                formControlName="codigoInterno"
-                maxlength="50"
-                class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
-                [style.border-color]="(form.get('codigoInterno')?.touched && form.get('codigoInterno')?.invalid) ? '#ba1a1a' : ''"
-              />
-              @if (form.get('codigoInterno')?.touched && form.get('codigoInterno')?.hasError('required')) {
-                <p class="mt-1 text-xs text-[#ba1a1a]">Requerido.</p>
-              }
-            </div>
-
-            <div>
-              <label class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4c4546]">
-                Código de barras
-              </label>
-              <input
-                formControlName="codigoBarras"
-                maxlength="50"
-                class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
-              />
-            </div>
+          <div>
+            <label class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4c4546]">
+              Código interno *
+            </label>
+            <input
+              formControlName="codigoInterno"
+              maxlength="50"
+              class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+              [style.border-color]="(form.get('codigoInterno')?.touched && form.get('codigoInterno')?.invalid) ? '#ba1a1a' : ''"
+            />
+            @if (form.get('codigoInterno')?.touched && form.get('codigoInterno')?.hasError('required')) {
+              <p class="mt-1 text-xs text-[#ba1a1a]">Requerido.</p>
+            }
           </div>
 
           <div>
@@ -207,7 +194,6 @@ export class ProductFormComponent implements OnChanges {
   constructor() {
     this.form = this.fb.group({
       codigoInterno: ["", [Validators.required, Validators.maxLength(50)]],
-      codigoBarras: ["", [Validators.maxLength(50)]],
       descripcion: ["", [Validators.maxLength(150)]],
       idCategoria: ["", Validators.required],
       unidadMedida: [""],
@@ -227,7 +213,6 @@ export class ProductFormComponent implements OnChanges {
     if (this.producto) {
       this.form.patchValue({
         codigoInterno: this.producto.codigoInterno,
-        codigoBarras: this.producto.codigoBarras ?? "",
         descripcion: this.producto.descripcion,
         idCategoria: this.producto.idCategoria,
         unidadMedida: this.producto.unidadMedida ?? "",
@@ -245,7 +230,6 @@ export class ProductFormComponent implements OnChanges {
     const v = this.form.getRawValue();
     this.save.emit({
       codigoInterno: v.codigoInterno.trim().toUpperCase(),
-      codigoBarras: v.codigoBarras?.trim() || null,
       descripcion: v.descripcion ? v.descripcion.trim() : null,
       idCategoria: Number(v.idCategoria),
       unidadMedida: v.unidadMedida || null,

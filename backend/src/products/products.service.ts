@@ -29,11 +29,8 @@ export class ProductsService {
       throw new NotFoundException('La categoría no existe');
     }
 
-    // Verificamos códigos repetidos
-    await this.verificarCodigosNoDuplicados(
-      dto.codigoInterno,
-      dto.codigoBarras,
-    );
+    // Verificamos que el código interno no esté repetido
+    await this.verificarCodigoInternoNoDuplicado(dto.codigoInterno);
 
     try {
       const producto = await this.prisma.producto.create({ data: dto });
@@ -41,9 +38,7 @@ export class ProductsService {
     } catch (error) {
       // Solapamiento por carrera de concurrencia
       if (esErrorDuplicadoDePrisma(error)) {
-        throw new ConflictException(
-          'El código interno o código de barras ya está en uso',
-        );
+        throw new ConflictException('El código interno ya está en uso');
       }
       throw error;
     }
@@ -119,12 +114,8 @@ export class ProductsService {
       }
     }
 
-    // Verificamos que los códigos no estén en uso por otro producto
-    await this.verificarCodigosNoDuplicados(
-      dto.codigoInterno,
-      dto.codigoBarras,
-      id,
-    );
+    // Verificamos que el código interno no esté en uso por otro producto
+    await this.verificarCodigoInternoNoDuplicado(dto.codigoInterno, id);
 
     // RF-38 / RN-06: detectamos si cambió algún precio para registrar el historial.
     const cambioPrecio =
@@ -178,35 +169,24 @@ export class ProductsService {
       };
     } catch (error) {
       if (esErrorDuplicadoDePrisma(error)) {
-        throw new ConflictException(
-          'El código interno o código de barras ya está en uso',
-        );
+        throw new ConflictException('El código interno ya está en uso');
       }
       throw error;
     }
   }
 
-  // Chequea que los códigos no estén en uso por otro producto
-  private async verificarCodigosNoDuplicados(
+  // Chequea que el código interno no esté en uso por otro producto
+  private async verificarCodigoInternoNoDuplicado(
     codigoInterno?: string,
-    codigoBarras?: string,
     idProductoExcluido?: number,
   ) {
-    const condiciones: Array<Record<string, string>> = [];
-    if (codigoInterno) {
-      condiciones.push({ codigoInterno });
-    }
-    if (codigoBarras) {
-      condiciones.push({ codigoBarras });
-    }
-
-    if (condiciones.length === 0) {
+    if (!codigoInterno) {
       return;
     }
 
     const existe = await this.prisma.producto.findFirst({
       where: {
-        OR: condiciones,
+        codigoInterno,
         ...(idProductoExcluido
           ? { NOT: { idProducto: idProductoExcluido } }
           : {}),
@@ -214,37 +194,8 @@ export class ProductsService {
     });
 
     if (existe) {
-      throw new ConflictException(
-        'El código interno o código de barras ya está en uso',
-      );
+      throw new ConflictException('El código interno ya está en uso');
     }
-  }
-
-  async findByBarcode(codigoBarras: string) {
-    const producto = await this.prisma.producto.findUnique({
-      where: {
-        codigoBarras: codigoBarras,
-        activo: true, // no hay que escanear productos inactivos
-      },
-      include: {
-        categoria: true,
-      },
-    });
-
-    if (!producto) {
-      throw new NotFoundException(
-        `No se encontró ningún producto activo con el código de barras: ${codigoBarras}`,
-      );
-    }
-
-    const disponibles = await obtenerStockDisponiblePorProducto(this.prisma, [
-      producto.idProducto,
-    ]);
-
-    return {
-      ...producto,
-      stockDisponible: disponibles.get(producto.idProducto) ?? 0,
-    };
   }
 }
 

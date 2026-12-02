@@ -147,8 +147,6 @@ model Producto {
   idProducto               Int      @id @default(autoincrement()) @map("id_producto")
   idCategoria              Int      @map("id_categoria")
   codigoInterno            String   @unique @map("codigo_interno") @db.VarChar(50)
-  /// Para escaneo mediante cámara (RF-09)
-  codigoBarras             String?  @unique @map("codigo_barras") @db.VarChar(50)
   descripcion              String?  @db.VarChar(150)
   unidadMedida             String?  @map("unidad_medida") @db.VarChar(50)
   precioCosto              Decimal  @default(0) @map("precio_costo") @db.Decimal(10, 2)

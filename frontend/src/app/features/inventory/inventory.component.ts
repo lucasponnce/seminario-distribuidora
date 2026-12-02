@@ -320,8 +320,7 @@ export class InventoryComponent implements OnInit {
         if (!term) return true;
         return (
           (p.descripcion ?? '').toLowerCase().includes(term) ||
-          p.codigoInterno.toLowerCase().includes(term) ||
-          (p.codigoBarras ?? '').toLowerCase().includes(term)
+          p.codigoInterno.toLowerCase().includes(term)
         );
       }),
     );
