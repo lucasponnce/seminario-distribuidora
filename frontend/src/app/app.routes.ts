@@ -131,6 +131,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/backups/backups.component').then((m) => m.BackupsComponent),
       },
       {
+        path: 'cambiar-password',
+        loadComponent: () => import('./features/auth/change-password/change-password.component').then((m) => m.ChangePasswordComponent),
+      },
+      {
         path: 'auditoria',
         redirectTo: 'trazabilidad',
         pathMatch: 'full',

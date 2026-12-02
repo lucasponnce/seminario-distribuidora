@@ -13,6 +13,8 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
+import type { AuthenticatedUser } from './jwt.strategy';
 
 @Injectable()
 export class AuthService {
@@ -113,6 +115,39 @@ export class AuthService {
     await this.prisma.usuario.update({
       where: { idUsuario: usuario.idUsuario },
       data: { password, resetPasswordToken: null, resetPasswordExpires: null },
+    });
+
+    return { message: 'Contraseña actualizada' };
+  }
+
+  // RF-5 / CU-43: el usuario cambia su propia contraseña validando la actual
+  async changePassword(usuario: AuthenticatedUser, dto: ChangePasswordDto) {
+    const actual = await this.prisma.usuario.findUnique({
+      where: { idUsuario: usuario.idUsuario },
+    });
+
+    if (!actual || !actual.activo) {
+      throw new UnauthorizedException('Usuario no encontrado o inactivo');
+    }
+
+    const passwordValida = await bcrypt.compare(
+      dto.passwordActual,
+      actual.password,
+    );
+
+    if (!passwordValida) {
+      throw new BadRequestException('La contraseña actual no es correcta');
+    }
+
+    const password = await bcrypt.hash(dto.passwordNueva, 10);
+
+    await this.prisma.usuario.update({
+      where: { idUsuario: usuario.idUsuario },
+      data: {
+        password,
+        resetPasswordToken: null,
+        resetPasswordExpires: null,
+      },
     });
 
     return { message: 'Contraseña actualizada' };

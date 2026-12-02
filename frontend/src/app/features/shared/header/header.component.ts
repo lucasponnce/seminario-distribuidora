@@ -82,6 +82,15 @@ import { AlertasVencimientoService } from '../../../core/services/lotes/alertas-
         }
 
         <div class="flex items-center gap-3 border-l border-outline-variant pl-6">
+          <button
+            type="button"
+            (click)="cambiarPassword()"
+            class="flex h-10 w-10 items-center justify-center rounded-full text-on-surface-variant transition hover:bg-surface-container-high"
+            aria-label="Cambiar contraseña"
+            title="Cambiar contraseña"
+          >
+            <span class="material-symbols-outlined">key</span>
+          </button>
           <div class="flex flex-col items-end">
             <span class="text-sm font-semibold text-on-background">{{ userName }}</span>
             <span class="text-label-caps text-on-surface-variant">{{ userRole }}</span>
@@ -123,6 +132,10 @@ export class HeaderComponent {
   irA(path: string, tab?: string): void {
     this.dropdownOpen.set(false);
     this.router.navigate([path], tab ? { queryParams: { tab } } : undefined);
+  }
+
+  cambiarPassword(): void {
+    void this.router.navigateByUrl('/cambiar-password');
   }
 
   get userName(): string {

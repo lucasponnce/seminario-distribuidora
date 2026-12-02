@@ -22,6 +22,11 @@ export interface ResetPasswordApiPayload {
   password: string;
 }
 
+export interface ChangePasswordApiPayload {
+  passwordActual: string;
+  passwordNueva: string;
+}
+
 export interface AuthMessageApiResponse {
   message: string;
 }
@@ -43,5 +48,9 @@ export class AuthApiService {
 
   resetPassword(body: ResetPasswordApiPayload): Observable<AuthMessageApiResponse> {
     return this.http.post<AuthMessageApiResponse>(`${this.baseUrl}/reset-password`, body);
+  }
+
+  changePassword(body: ChangePasswordApiPayload): Observable<AuthMessageApiResponse> {
+    return this.http.patch<AuthMessageApiResponse>(`${this.baseUrl}/change-password`, body);
   }
 }
