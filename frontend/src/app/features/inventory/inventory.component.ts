@@ -25,7 +25,7 @@ import { AdjustFormComponent } from './adjust-form.component';
       <div class="flex items-end justify-between">
         <div>
           <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Inventario</h2>
-          <p class="mt-1 text-sm text-[#4c4546]">Monitoree el estado del stock y el movimiento de depósito.</p>
+          <p class="mt-1 text-sm text-[#4c4546]">Stock actual, mínimos y vencimientos del depósito</p>
         </div>
         @if (isEncargado) {
           <button
@@ -389,3 +389,4 @@ export class InventoryComponent implements OnInit {
       });
   }
 }
+

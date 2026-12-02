@@ -22,7 +22,7 @@ import { ProviderFormComponent } from './provider-form.component';
       <div class="flex items-end justify-between">
         <div>
           <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Proveedores</h2>
-          <p class="mt-1 text-sm text-[#4c4546]">Gestione proveedores, cervecerías y distribuidores.</p>
+          <p class="mt-1 text-sm text-[#4c4546]">Empresas que abastecen a la distribuidora</p>
         </div>
         @if (canEdit) {
           <button

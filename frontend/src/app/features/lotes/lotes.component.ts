@@ -21,7 +21,7 @@ import { LoteFormComponent } from "./lote-form.component";
       <div class="flex items-end justify-between">
         <div>
           <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Lotes</h2>
-          <p class="mt-1 text-sm text-[#4c4546]">Gestione los lotes de producto y sus fechas de vencimiento.</p>
+          <p class="mt-1 text-sm text-[#4c4546]">Partidas por producto con stock y vencimiento</p>
         </div>
         @if (!isReadOnly) {
           <button

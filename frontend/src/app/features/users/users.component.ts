@@ -20,7 +20,7 @@ import { UserFormComponent, UserSubmitEvent } from "./user-form.component";
       <div class="flex items-end justify-between">
         <div>
           <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Usuarios</h2>
-          <p class="mt-1 text-sm text-[#4c4546]">Gestione los usuarios y roles de acceso al sistema.</p>
+          <p class="mt-1 text-sm text-[#4c4546]">Cuentas de acceso con roles asignados</p>
         </div>
         <button
           (click)="openForm()"

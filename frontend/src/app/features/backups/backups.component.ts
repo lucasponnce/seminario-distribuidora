@@ -11,15 +11,15 @@ import { DialogService } from '../../core/services/dialog/dialog.service';
   standalone: true,
   imports: [DatePipe],
   template: `
-    <section class="mx-auto max-w-6xl space-y-5">
+    <section class="mx-auto max-w-7xl space-y-6">
       <!-- Encabezado -->
-      <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 class="text-xl font-bold tracking-tight text-[#0f172a]">
+          <h1 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">
             Copias de Seguridad
           </h1>
-          <p class="text-xs text-[#64748b] mt-0.5">
-            Respaldos completos de la base de datos almacenados en Google Drive
+          <p class="mt-1 text-sm text-[#4c4546]">
+            Respaldos de la base de datos en Google Drive
           </p>
         </div>
 
@@ -52,26 +52,26 @@ import { DialogService } from '../../core/services/dialog/dialog.service';
       }
 
       <!-- Tabla de respaldos -->
-      <div class="rounded-xl border border-[#e2e8f0] bg-white shadow-2xs overflow-hidden">
-        <div class="border-b border-[#f1f5f9] px-5 py-3.5 flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-[#0f172a]">
+      <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-sm">
+        <div class="pb-4 flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-[#1b1b1b]">
             Respaldos disponibles ({{ backups().length }})
           </h2>
           <span class="text-xs text-[#64748b]">Almacenamiento: Google Drive</span>
         </div>
 
         @if (loading()) {
-          <div class="p-8 text-center text-xs text-[#64748b]">
+          <div class="py-12 text-center text-sm text-[#4c4546]">
             Consultando copias de seguridad en Google Drive...
           </div>
         } @else if (backups().length === 0) {
-          <div class="p-8 text-center text-xs text-[#64748b]">
+          <div class="py-12 text-center text-sm text-[#4c4546]">
             No se encontraron copias de seguridad registradas.
           </div>
         } @else {
           <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="border-b border-[#f1f5f9] bg-[#f8fafc] text-[#475569] uppercase tracking-wider text-[11px]">
+            <table class="w-full text-left text-sm">
+              <thead class="border-b border-[#e5e7eb] bg-[#f8fafc] text-[#4c4546] uppercase tracking-wider text-[11px]">
                 <tr>
                   <th class="px-5 py-3 font-semibold">Archivo</th>
                   <th class="px-5 py-3 font-semibold">Fecha de creación</th>

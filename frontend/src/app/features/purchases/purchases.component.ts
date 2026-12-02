@@ -22,7 +22,7 @@ import { PurchaseFormComponent } from './purchase-form.component';
       <div class="flex items-end justify-between">
         <div>
           <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Compras</h2>
-          <p class="mt-1 text-sm text-[#4c4546]">Registre y confirme las compras a proveedores.</p>
+          <p class="mt-1 text-sm text-[#4c4546]">Órdenes de compra realizadas a proveedores</p>
         </div>
         @if (!isReadOnly) {
           <button

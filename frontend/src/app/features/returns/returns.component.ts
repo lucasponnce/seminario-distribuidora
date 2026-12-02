@@ -24,7 +24,7 @@ import { ReturnReviewComponent } from './return-review.component';
       <div class="flex items-end justify-between">
         <div>
           <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Devoluciones</h2>
-          <p class="mt-1 text-sm text-[#4c4546]">Siga los pedidos de devolución y la recuperación de producto.</p>
+          <p class="mt-1 text-sm text-[#4c4546]">Solicitudes de devolución recibidas de clientes</p>
         </div>
         @if (isEncargado) {
           <button
@@ -37,8 +37,8 @@ import { ReturnReviewComponent } from './return-review.component';
         }
       </div>
 
-      <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-sm">
-        <div class="mb-5 flex flex-wrap items-center gap-3">
+      <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 sm:p-8 shadow-sm">
+        <div class="mb-6 flex flex-wrap items-center gap-3">
           <div class="relative w-full max-w-sm">
             <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#7e7576]">search</span>
             <input
@@ -62,66 +62,102 @@ import { ReturnReviewComponent } from './return-review.component';
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full border-collapse text-left text-sm">
+          <table class="w-full min-w-[820px] border-collapse text-left text-sm">
             <thead>
-              <tr class="bg-[#f3f3f3] text-[#4c4546]">
-                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">N.º</th>
-                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Fecha</th>
-                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Venta</th>
-                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Cliente</th>
-                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Productos</th>
-                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Motivo</th>
-                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Estado</th>
-                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Acciones</th>
+              <tr class="border-b border-gray-200 text-gray-400">
+                <th class="w-36 px-6 py-3.5 text-xs font-medium uppercase tracking-wider">Devolución</th>
+                <th class="w-40 px-6 py-3.5 text-xs font-medium uppercase tracking-wider">Venta</th>
+                <th class="px-6 py-3.5 text-xs font-medium uppercase tracking-wider">Cliente</th>
+                <th class="px-6 py-3.5 text-xs font-medium uppercase tracking-wider">Productos</th>
+                <th class="w-36 px-6 py-3.5 text-xs font-medium uppercase tracking-wider">Estado</th>
+                <th class="w-[156px] px-6 py-3.5 text-right text-xs font-medium uppercase tracking-wider">Acciones</th>
               </tr>
             </thead>
             <tbody class="text-[#1b1b1b]">
               @for (devolucion of filteredDevoluciones(); track devolucion.idDevolucion) {
-                <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
-                  <td class="px-3 py-4 font-mono text-xs font-semibold">{{ devolucion.idDevolucion }}</td>
-                  <td class="px-3 py-4 whitespace-nowrap">{{ (devolucion.fechaHora | date:'dd/MM/yyyy HH:mm') ?? '—' }}</td>
-                  <td class="px-3 py-4">
-                    <div class="font-mono text-xs">{{ devolucion.venta?.numeroComprobante ?? 'Venta #' + devolucion.idVenta }}</div>
-                    <div class="text-[11px] text-[#7e7576]">Venta #{{ devolucion.idVenta }}</div>
+                <tr class="group border-t border-gray-100 transition-colors hover:bg-gray-50/60">
+                  <td class="w-36 px-6 py-5 whitespace-nowrap align-top">
+                    <div class="font-mono text-sm font-semibold text-[#1b1b1b]">#{{ devolucion.idDevolucion }}</div>
+                    <div class="mt-0.5 text-[13px] text-gray-400">{{ (devolucion.fechaHora | date:'dd/MM/yyyy HH:mm') ?? '—' }}</div>
                   </td>
-                  <td class="px-3 py-4 font-semibold">
+                  <td class="w-40 px-6 py-5 whitespace-nowrap align-top">
+                    <div class="font-mono text-[13px] text-gray-500">{{ devolucion.venta?.numeroComprobante ?? 'Venta #' + devolucion.idVenta }}</div>
+                    <div class="mt-0.5 text-xs text-gray-400">Venta #{{ devolucion.idVenta }}</div>
+                  </td>
+                  <td class="px-6 py-5 align-top text-[15px] font-semibold leading-relaxed text-[#1b1b1b]">
                     {{ devolucion.venta?.cliente?.razonSocial ?? 'Cliente #' + (devolucion.venta?.idCliente ?? '—') }}
                   </td>
-                  <td class="px-3 py-4">
-                    @for (detalle of devolucion.detalles ?? []; track detalle.idDetalleDevolucion) {
-                      <div class="text-xs">
-                        {{ detalle.producto?.descripcion ?? 'Producto #' + detalle.idProducto }}
-                        <span class="font-semibold">×{{ detalle.cantidad }}</span>
-                      </div>
-                    }
+                  <td class="px-6 py-5 align-top leading-relaxed text-gray-700">
+                    <div class="line-clamp-2 space-y-1">
+                      @for (detalle of devolucion.detalles ?? []; track detalle.idDetalleDevolucion) {
+                        <div class="text-sm font-normal">
+                          {{ detalle.producto?.descripcion ?? 'Producto #' + detalle.idProducto }}
+                          <span class="ml-1 inline-block rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600">×{{ detalle.cantidad }}</span>
+                        </div>
+                      }
+                    </div>
                   </td>
-                  <td class="max-w-[220px] px-3 py-4 text-xs text-[#4c4546]">{{ devolucion.motivo }}</td>
-                  <td class="px-3 py-4">
-                    <app-status-badge [label]="devolucion.estado" [tone]="toneForEstado(devolucion.estado)" />
+                  <td class="w-36 px-6 py-5 align-top">
+                    <span
+                      class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium"
+                      [class]="
+                        devolucion.estado === 'ACEPTADA'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : devolucion.estado === 'RECHAZADA'
+                            ? 'bg-rose-50 text-rose-700'
+                            : 'bg-amber-50 text-amber-700'
+                      "
+                    >
+                      <span
+                        class="h-1.5 w-1.5 rounded-full"
+                        [class]="
+                          devolucion.estado === 'ACEPTADA'
+                            ? 'bg-emerald-500'
+                            : devolucion.estado === 'RECHAZADA'
+                              ? 'bg-rose-500'
+                              : 'bg-amber-500'
+                        "
+                      ></span>
+                      {{
+                        devolucion.estado === 'ACEPTADA'
+                          ? 'Aceptada'
+                          : devolucion.estado === 'RECHAZADA'
+                            ? 'Rechazada'
+                            : 'Pendiente'
+                      }}
+                    </span>
                   </td>
-                  <td class="px-3 py-4">
-                    <div class="flex items-center gap-1">
-                      <button
-                        (click)="openDetail(devolucion)"
-                        class="inline-flex items-center gap-1 rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-2.5 py-1.5 text-xs font-medium text-[#1b1b1b] transition hover:bg-[#e8e8e8]"
-                      >
-                        <span class="material-symbols-outlined text-sm">visibility</span>
-                        Detalle
-                      </button>
+                  <td class="w-[156px] px-6 py-5 align-top text-right">
+                    <div class="flex items-center justify-end gap-2">
                       @if (isEncargado && devolucion.estado === 'PENDIENTE') {
                         <button
-                          (click)="openEdit(devolucion)"
-                          class="inline-flex items-center gap-1 rounded-lg border border-[#e2e2e2] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1b1b1b] transition hover:bg-[#f3f3f3]"
+                          (click)="openDetail(devolucion)"
+                          title="Ver detalle"
+                          class="inline-flex items-center justify-center rounded-lg border border-gray-200 bg-white p-1.5 text-gray-600 opacity-0 transition hover:bg-gray-100 group-hover:opacity-100"
                         >
-                          <span class="material-symbols-outlined text-sm">edit</span>
-                          Editar
+                          <span class="material-symbols-outlined text-base">visibility</span>
+                        </button>
+                        <button
+                          (click)="openEdit(devolucion)"
+                          title="Editar devolución"
+                          class="inline-flex items-center justify-center rounded-lg border border-gray-200 bg-white p-1.5 text-gray-600 opacity-0 transition hover:bg-gray-100 group-hover:opacity-100"
+                        >
+                          <span class="material-symbols-outlined text-base">edit</span>
                         </button>
                         <button
                           (click)="openReview(devolucion)"
-                          class="inline-flex items-center gap-1 rounded-lg bg-[#000000] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#303030]"
+                          class="inline-flex items-center gap-1.5 rounded-lg bg-[#000000] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#303030]"
                         >
                           <span class="material-symbols-outlined text-sm">fact_check</span>
                           Revisar
+                        </button>
+                      } @else {
+                        <button
+                          (click)="openDetail(devolucion)"
+                          title="Ver detalle"
+                          class="inline-flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 p-1.5 text-gray-600 transition hover:bg-gray-100"
+                        >
+                          <span class="material-symbols-outlined text-base">visibility</span>
                         </button>
                       }
                     </div>
@@ -129,7 +165,7 @@ import { ReturnReviewComponent } from './return-review.component';
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="8" class="px-3 py-8 text-center text-sm text-[#4c4546]">
+                  <td colspan="6" class="px-3 py-8 text-center text-sm text-[#4c4546]">
                     No se encontraron devoluciones.
                   </td>
                 </tr>
@@ -388,3 +424,4 @@ export class ReturnsComponent implements OnInit {
     });
   }
 }
+

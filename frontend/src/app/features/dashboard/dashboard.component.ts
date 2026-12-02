@@ -28,15 +28,15 @@ interface ChartPoint {
   standalone: true,
   imports: [RouterLink, FormsModule, CurrencyArsPipe, DecimalPipe],
   template: `
-    <section class="mx-auto max-w-7xl flex flex-col gap-3.5">
+    <section class="flex flex-col gap-6 pb-4">
 
       <!-- ENCABEZADO -->
-      <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 class="text-xl font-bold tracking-tight text-[#0f172a]">
+          <h1 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">
             Bienvenido, {{ nombreUsuario }}
           </h1>
-          <p class="text-xs text-[#64748b] mt-0.5">
+          <p class="mt-1 text-sm text-[#4c4546]">
             @if (isAdmin) {
               Resumen comercial y actividad reciente
             } @else {
@@ -298,7 +298,7 @@ interface ChartPoint {
         </div>
 
         <!-- FILA 3: TOP PRODUCTOS + MEJORES CLIENTES -->
-        <div class="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
 
           <div class="rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-2xs">
             <div class="flex items-center justify-between border-b border-[#f1f5f9] pb-2 mb-2">

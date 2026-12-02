@@ -23,7 +23,7 @@ import { ProductFormComponent } from "./product-form.component";
       <div class="flex items-end justify-between">
         <div>
           <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Productos</h2>
-          <p class="mt-1 text-sm text-[#4c4546]">Catálogo y lista de precios de la distribuidora.</p>
+          <p class="mt-1 text-sm text-[#4c4546]">Catálogo de bebidas con precios y stock actual</p>
         </div>
         @if (canEdit) {
           <button

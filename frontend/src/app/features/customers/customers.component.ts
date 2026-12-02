@@ -21,7 +21,7 @@ import { AuthService } from '../../core/auth/auth.service';
       <div class="flex items-end justify-between">
         <div>
           <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Clientes</h2>
-          <p class="mt-1 text-sm text-[#4c4546]">Gestione compradores mayoristas y socios minoristas.</p>
+          <p class="mt-1 text-sm text-[#4c4546]">Compradores mayoristas y minoristas activos</p>
         </div>
         <button
           (click)="openForm()"

@@ -25,7 +25,7 @@ import { StatusBadgeComponent, toneForEstado } from '../shared/status-badge/stat
       <div class="flex items-end justify-between">
         <div>
           <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Trazabilidad y auditoría</h2>
-          <p class="mt-1 text-sm text-[#4c4546]">Registro de operaciones que modifican el stock y los precios: usuario, fecha/hora y valores anterior/nuevo.</p>
+          <p class="mt-1 text-sm text-[#4c4546]">Historial de ajustes de stock y cambios de precio</p>
         </div>
       </div>
 

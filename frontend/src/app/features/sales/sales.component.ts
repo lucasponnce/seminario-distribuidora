@@ -23,7 +23,7 @@ import { extractErrorMessage } from '../../core/utils/api-error.util';
       <div class="flex items-end justify-between">
         <div>
           <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Ventas</h2>
-          <p class="mt-1 text-sm text-[#4c4546]">Consulte y registre las ventas a clientes.</p>
+          <p class="mt-1 text-sm text-[#4c4546]">Pedidos de venta emitidos a los clientes</p>
         </div>
         @if (isVendedor) {
           <button
