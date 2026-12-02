@@ -43,7 +43,7 @@ La verificación vive en el `update()` de cada servicio y **solo se dispara cuan
 |---|---|---|
 | Producto | `stockActual > 0` | `No se puede dar de baja: el producto aún tiene N unidades en depósito...` |
 | Categoria | tiene ≥1 producto con `activo: true` | `No se puede dar de baja: la categoría tiene N producto(s) activo(s) asociado(s).` |
-| Lote | `cantidad > 0` **y** no vencido | `No se puede dar de baja: el lote todavía tiene N unidad(es) vigente(s) en depósito.` |
+| Lote | `cantidad > 0` (sin importar si está vencido) | `No se puede dar de baja: el lote todavía tiene N unidad(es) en depósito.` |
 | Usuario | es el usuario autenticado | `No podés desactivar tu propio usuario.` |
 | Usuario | es el último `ADMINISTRADOR` activo | `No se puede desactivar: es el último administrador activo del sistema.` |
 | Cliente | — | baja directa |
@@ -53,6 +53,14 @@ Todas devuelven `ConflictException` (409); el frontend las muestra con `alert()`
 
 ## Lotes: cantidad inicial
 Un lote se crea **sin cantidad** (`cantidad = 0` por default en el schema). El stock del lote se gestiona exclusivamente mediante ajustes de stock. Por eso `CreateLoteDto`/`CreateLotePayload` ya no incluyen `cantidad`, y el formulario de alta de lote no la solicita.
+
+## Lotes: edición
+Al editar un lote solo se pueden cambiar el número y la fecha de vencimiento (CU-34). `UpdateLoteDto` no incluye `idProducto`; el producto queda fijo desde el alta para no romper `stockActual = suma de lotes activos` (RN-10).
+
+## Stock total vs. disponible
+- `Producto.stockActual` es el **stock total** (incluye lotes vencidos).
+- `stockDisponible` se calcula como la suma de lotes activos **no vencidos** (un lote que vence hoy ya cuenta como vencido, RN-07). Se expone en `GET /products` y `GET /products/:id`.
+- Alertas de stock mínimo, notificaciones WhatsApp, mails, reportes de stock y la validación de venta usan `stockDisponible`. Las pantallas muestran disponible y total.
 
 ## Ajuste de stock por lote
 `CreateAjusteStockDto`/`CreateAjusteStockPayload` requieren `idLote`. El servicio valida que el lote exista y pertenezca al producto; actualiza tanto `Producto.stockActual` como `Lote.cantidad`, y registra `idLote` en el `MovimientoStock`. El formulario de ajuste lista los lotes activos del producto seleccionado.

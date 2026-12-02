@@ -3,11 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environments';
-import { Lote, CreateLotePayload } from '../../models/lote.model';
+import { Lote, CreateLotePayload, UpdateLotePayload } from '../../models/lote.model';
 
-export interface UpdateLotePayload extends Partial<CreateLotePayload> {
-  activo?: boolean;
-}
+export type { UpdateLotePayload };
 
 @Injectable({
   providedIn: 'root',

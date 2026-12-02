@@ -9,6 +9,7 @@ import { CreateAjusteStockDto } from './dto/create-ajuste-stock.dto';
 import { FindMovimientosDto } from './dto/find-movimientos.dto';
 import { AuthenticatedUser } from '../auth/jwt.strategy';
 import { Prisma, TipoMovimientoStock } from '../generated/prisma/client';
+import { obtenerStockDisponiblePorProducto } from './stock-disponible.util';
 
 const INCLUIR_MOVIMIENTO = {
   producto: true,
@@ -28,22 +29,34 @@ const INCLUIR_MOVIMIENTO = {
 export class StockService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // RF-26 / CU-38 / RN-02: productos activos con stock actual <= stock mínimo
+  // RF-26 / CU-38 / RN-15: productos activos con stock disponible <= stock mínimo
   async findAlertasStockMinimo() {
     const productos = await this.prisma.producto.findMany({
-      where: {
-        activo: true,
-        stockActual: { lte: this.prisma.producto.fields.stockMinimo },
-      },
+      where: { activo: true },
       include: { categoria: true },
-      orderBy: [{ stockActual: 'asc' }, { codigoInterno: 'asc' }],
     });
 
-    const items = productos.map((p) => ({
-      ...p,
-      faltante: p.stockMinimo - p.stockActual,
-      sinStock: p.stockActual === 0,
-    }));
+    const disponibles = await obtenerStockDisponiblePorProducto(
+      this.prisma,
+      productos.map((p) => p.idProducto),
+    );
+
+    const items = productos
+      .map((p) => {
+        const stockDisponible = disponibles.get(p.idProducto) ?? 0;
+        return {
+          ...p,
+          stockDisponible,
+          faltante: p.stockMinimo - stockDisponible,
+          sinStock: stockDisponible === 0,
+        };
+      })
+      .filter((p) => p.stockDisponible <= p.stockMinimo)
+      .sort(
+        (a, b) =>
+          a.stockDisponible - b.stockDisponible ||
+          a.codigoInterno.localeCompare(b.codigoInterno),
+      );
 
     return {
       total: items.length,

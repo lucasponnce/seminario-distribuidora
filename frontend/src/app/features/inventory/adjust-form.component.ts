@@ -64,7 +64,8 @@ function motivoObligatorioValidator(control: AbstractControl): ValidationErrors 
             </select>
             @if (productoSeleccionado; as prod) {
               <p class="mt-1 text-[11px] text-[#7e7576]">
-                Stock actual: <span class="font-semibold">{{ prod.stockActual }}</span>
+                Disponible: <span class="font-semibold">{{ prod.stockDisponible }}</span>
+                · Total: <span class="font-semibold">{{ prod.stockActual }}</span>
                 · Mínimo: {{ prod.stockMinimo }}
                 @if (prod.stockMaximo !== null) {
                   · Máximo: {{ prod.stockMaximo }}

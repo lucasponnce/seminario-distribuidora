@@ -25,7 +25,7 @@ import { AdjustFormComponent } from './adjust-form.component';
       <div class="flex items-end justify-between">
         <div>
           <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Inventario</h2>
-          <p class="mt-1 text-sm text-[#4c4546]">Stock actual, mínimos y vencimientos del depósito</p>
+          <p class="mt-1 text-sm text-[#4c4546]">Stock disponible y total, mínimos y vencimientos del depósito</p>
         </div>
         @if (isEncargado) {
           <button
@@ -97,7 +97,7 @@ import { AdjustFormComponent } from './adjust-form.component';
               <thead>
                 <tr class="bg-[#f3f3f3] text-[#4c4546]">
                   <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Producto</th>
-                  <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em] text-right">Stock actual</th>
+                  <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em] text-right">Disponible / total</th>
                   <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em] text-right">Stock mínimo</th>
                   <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em] text-right">Faltante</th>
                 </tr>
@@ -109,7 +109,10 @@ import { AdjustFormComponent } from './adjust-form.component';
                       <div class="font-semibold">{{ prod.descripcion ?? 'Producto #' + prod.idProducto }}</div>
                       <div class="font-mono text-xs text-[#7e7576]">{{ prod.codigoInterno }}</div>
                     </td>
-                    <td class="px-3 py-3 text-right font-semibold text-[#ba1a1a]">{{ prod.stockActual }}</td>
+                    <td class="px-3 py-3 text-right font-semibold text-[#ba1a1a]">
+                      {{ prod.stockDisponible }}
+                      <span class="text-xs font-normal text-[#7e7576]">/ {{ prod.stockActual }}</span>
+                    </td>
                     <td class="px-3 py-3 text-right">{{ prod.stockMinimo }}</td>
                     <td class="px-3 py-3 text-right font-semibold">
                       {{ prod.faltante }}
@@ -204,7 +207,7 @@ import { AdjustFormComponent } from './adjust-form.component';
               <tr class="bg-[#f3f3f3] text-[#4c4546]">
                 <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Producto</th>
                 <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Unidad</th>
-                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em] text-right">Stock actual</th>
+                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em] text-right">Stock (disp. / total)</th>
                 <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em] text-right">Mínimo</th>
                 <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em] text-right">Máximo</th>
                 <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Estado</th>
@@ -218,7 +221,10 @@ import { AdjustFormComponent } from './adjust-form.component';
                     <div class="font-mono text-xs text-[#7e7576]">{{ prod.codigoInterno }}</div>
                   </td>
                   <td class="px-3 py-3">{{ prod.unidadMedida ?? '—' }}</td>
-                  <td class="px-3 py-3 text-right font-semibold">{{ prod.stockActual | number }}</td>
+                  <td class="px-3 py-3 text-right font-semibold">
+                    {{ prod.stockDisponible | number }}
+                    <span class="text-xs font-normal text-[#7e7576]">/ {{ prod.stockActual | number }}</span>
+                  </td>
                   <td class="px-3 py-3 text-right">{{ prod.stockMinimo | number }}</td>
                   <td class="px-3 py-3 text-right">{{ prod.stockMaximo !== null ? (prod.stockMaximo | number) : '—' }}</td>
                   <td class="px-3 py-3">
@@ -322,8 +328,8 @@ export class InventoryComponent implements OnInit {
   }
 
   stockEstado(prod: Producto): { etiqueta: string; tone: BadgeTone } {
-    if (prod.stockActual <= 0) return { etiqueta: 'Sin stock', tone: 'danger' };
-    if (prod.stockActual <= prod.stockMinimo) return { etiqueta: 'Bajo', tone: 'warning' };
+    if (prod.stockDisponible <= 0) return { etiqueta: 'Sin stock', tone: 'danger' };
+    if (prod.stockDisponible <= prod.stockMinimo) return { etiqueta: 'Bajo', tone: 'warning' };
     return { etiqueta: 'Óptimo', tone: 'success' };
   }
 

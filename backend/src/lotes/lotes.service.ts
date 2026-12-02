@@ -72,43 +72,26 @@ export class LotesService {
 
     const esBajaLogica = dto.activo === false && lote.activo === true;
     if (esBajaLogica && lote.cantidad > 0) {
-      const hoy = new Date();
-      hoy.setHours(23, 59, 59, 999);
-      const vencido = lote.fechaVencimiento < hoy;
-
-      if (!vencido) {
-        throw new ConflictException(
-          `No se puede dar de baja: el lote todavía tiene ${lote.cantidad} unidad(es) vigente(s) en depósito.`,
-        );
-      }
-    }
-
-    if (dto.idProducto) {
-      const producto = await this.prisma.producto.findUnique({
-        where: { idProducto: dto.idProducto },
-      });
-
-      if (!producto) {
-        throw new NotFoundException('El producto no existe');
-      }
+      throw new ConflictException(
+        `No se puede dar de baja: el lote todavía tiene ${lote.cantidad} unidad(es) en depósito. Ajustá el stock del lote a 0 antes de darlo de baja.`,
+      );
     }
 
     if (dto.numeroLote) {
-      await this.verificarLoteNoDuplicado(
-        dto.idProducto ?? lote.idProducto,
-        dto.numeroLote,
-        id,
-      );
+      await this.verificarLoteNoDuplicado(lote.idProducto, dto.numeroLote, id);
     }
 
     try {
       return await this.prisma.lote.update({
         where: { idLote: id },
         data: {
-          ...dto,
-          ...(dto.fechaVencimiento
+          ...(dto.numeroLote !== undefined
+            ? { numeroLote: dto.numeroLote }
+            : {}),
+          ...(dto.fechaVencimiento !== undefined
             ? { fechaVencimiento: new Date(dto.fechaVencimiento) }
             : {}),
+          ...(dto.activo !== undefined ? { activo: dto.activo } : {}),
         },
       });
     } catch (error) {

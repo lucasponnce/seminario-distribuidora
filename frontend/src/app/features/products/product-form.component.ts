@@ -195,7 +195,7 @@ import { CategoriesApiService } from "../../core/services/categories/categories.
 export class ProductFormComponent implements OnChanges {
   @Input() producto: Producto | null = null;
   @Input() serverError: string | null = null;
-  @Output() save = new EventEmitter<Omit<Producto, "idProducto" | "activo" | "stockActual">>();
+  @Output() save = new EventEmitter<Omit<Producto, "idProducto" | "activo" | "stockActual" | "stockDisponible">>();
   @Output() cancel = new EventEmitter<void>();
 
   private readonly fb = inject(FormBuilder);

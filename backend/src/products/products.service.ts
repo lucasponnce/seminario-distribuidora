@@ -9,6 +9,7 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { AuthenticatedUser } from '../auth/jwt.strategy';
 import { Prisma } from '../generated/prisma/client';
+import { obtenerStockDisponiblePorProducto } from '../stock/stock-disponible.util';
 
 @Injectable()
 export class ProductsService {
@@ -35,7 +36,8 @@ export class ProductsService {
     );
 
     try {
-      return await this.prisma.producto.create({ data: dto });
+      const producto = await this.prisma.producto.create({ data: dto });
+      return { ...producto, stockDisponible: 0 };
     } catch (error) {
       // Solapamiento por carrera de concurrencia
       if (esErrorDuplicadoDePrisma(error)) {
@@ -49,10 +51,20 @@ export class ProductsService {
 
   // Buscamos todos los productos
   async findAll() {
-    return this.prisma.producto.findMany({
+    const productos = await this.prisma.producto.findMany({
       include: { categoria: true },
       orderBy: { idProducto: 'asc' },
     });
+
+    const disponibles = await obtenerStockDisponiblePorProducto(
+      this.prisma,
+      productos.map((p) => p.idProducto),
+    );
+
+    return productos.map((p) => ({
+      ...p,
+      stockDisponible: disponibles.get(p.idProducto) ?? 0,
+    }));
   }
 
   // Buscamos producto por id
@@ -66,7 +78,14 @@ export class ProductsService {
       throw new NotFoundException(`Producto con id ${id} no encontrado`);
     }
 
-    return producto;
+    const disponibles = await obtenerStockDisponiblePorProducto(this.prisma, [
+      producto.idProducto,
+    ]);
+
+    return {
+      ...producto,
+      stockDisponible: disponibles.get(producto.idProducto) ?? 0,
+    };
   }
 
   // Actualizamos un producto
@@ -118,8 +137,8 @@ export class ProductsService {
           Number(dto.precioVentaMayorista));
 
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const actualizado = await tx.producto.update({
+      const actualizado = await this.prisma.$transaction(async (tx) => {
+        const productoActualizado = await tx.producto.update({
           where: { idProducto: id },
           data: { ...dto, fechaUltimaActualizacion: new Date() },
         });
@@ -146,8 +165,17 @@ export class ProductsService {
           });
         }
 
-        return actualizado;
+        return productoActualizado;
       });
+
+      const disponibles = await obtenerStockDisponiblePorProducto(this.prisma, [
+        id,
+      ]);
+
+      return {
+        ...actualizado,
+        stockDisponible: disponibles.get(id) ?? 0,
+      };
     } catch (error) {
       if (esErrorDuplicadoDePrisma(error)) {
         throw new ConflictException(
@@ -209,7 +237,14 @@ export class ProductsService {
       );
     }
 
-    return producto;
+    const disponibles = await obtenerStockDisponiblePorProducto(this.prisma, [
+      producto.idProducto,
+    ]);
+
+    return {
+      ...producto,
+      stockDisponible: disponibles.get(producto.idProducto) ?? 0,
+    };
   }
 }
 

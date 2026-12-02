@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Rol } from '../generated/prisma/client';
+import { obtenerStockDisponiblePorProducto } from '../stock/stock-disponible.util';
 import * as nodemailer from 'nodemailer';
 
 @Injectable()
@@ -39,13 +40,14 @@ export class MailService {
       codigoInterno: string;
       descripcion: string | null;
       stockActual: number;
+      stockDisponible: number;
       stockMinimo: number;
     }[],
   ): Promise<void> {
     const filas = productos
       .map(
         (p) =>
-          `<li>${p.descripcion ?? p.codigoInterno} (${p.codigoInterno}): stock actual ${p.stockActual}, mínimo ${p.stockMinimo}</li>`,
+          `<li>${p.descripcion ?? p.codigoInterno} (${p.codigoInterno}): stock disponible ${p.stockDisponible}, stock total ${p.stockActual}, mínimo ${p.stockMinimo}</li>`,
       )
       .join('');
 
@@ -87,18 +89,28 @@ export class MailService {
     productos: number;
     lotes: number;
   }> {
-    const productos = await this.prisma.producto.findMany({
-      where: {
-        activo: true,
-        stockActual: { lte: this.prisma.producto.fields.stockMinimo },
-      },
+    const productosActivos = await this.prisma.producto.findMany({
+      where: { activo: true },
       select: {
+        idProducto: true,
         codigoInterno: true,
         descripcion: true,
         stockActual: true,
         stockMinimo: true,
       },
     });
+
+    const disponibles = await obtenerStockDisponiblePorProducto(
+      this.prisma,
+      productosActivos.map((p) => p.idProducto),
+    );
+
+    const productos = productosActivos
+      .map((p) => ({
+        ...p,
+        stockDisponible: disponibles.get(p.idProducto) ?? 0,
+      }))
+      .filter((p) => p.stockDisponible <= p.stockMinimo);
 
     const lotes = await this.prisma.lote.findMany({
       where: {

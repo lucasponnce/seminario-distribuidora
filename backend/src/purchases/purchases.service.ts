@@ -158,7 +158,7 @@ export class PurchasesService {
 
     if (!compra) throw new NotFoundException(`Compra con id ${idCompra} no encontrada`);
     if (compra.estado !== EstadoCompra.PENDIENTE) {
-      throw new ConflictException(`No se puede \({accion} la compra porque ya está\){compra.estado}`);
+      throw new ConflictException(`No se puede ${accion} la compra porque ya está ${compra.estado}.`);
     }
     return compra;
   }

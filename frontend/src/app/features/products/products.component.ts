@@ -21,7 +21,7 @@ import { ProductFormComponent } from "./product-form.component";
       <div class="flex items-end justify-between">
         <div>
           <h2 class="text-[32px] font-bold leading-[40px] tracking-[-0.02em] text-[#1b1b1b]">Productos</h2>
-          <p class="mt-1 text-sm text-[#4c4546]">Catálogo de bebidas con precios y stock actual</p>
+          <p class="mt-1 text-sm text-[#4c4546]">Catálogo de bebidas con precios y stock disponible</p>
         </div>
         @if (canEdit) {
           <button
@@ -65,7 +65,7 @@ import { ProductFormComponent } from "./product-form.component";
                 <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Descripción</th>
                 <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Categoría</th>
                 <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em] text-right">P. Venta</th>
-                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em] text-right">Stock</th>
+                <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em] text-right">Stock (disp. / total)</th>
                 <th class="px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Estado</th>
                 <th class="w-32 px-3 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Acciones</th>
               </tr>
@@ -87,13 +87,15 @@ import { ProductFormComponent } from "./product-form.component";
                   <td class="px-3 py-4 text-right">
                     <span
                       class="font-semibold"
-                      [ngClass]="prod.stockActual <= prod.stockMinimo ? 'text-[#ba1a1a]' : 'text-[#1b1b1b]'"
+                      [ngClass]="prod.stockDisponible <= prod.stockMinimo ? 'text-[#ba1a1a]' : 'text-[#1b1b1b]'"
+                      [title]="'Disponible: ' + prod.stockDisponible + ' · Total: ' + prod.stockActual"
                     >
-                      @if (prod.stockActual <= prod.stockMinimo) {
+                      @if (prod.stockDisponible <= prod.stockMinimo) {
                         <span class="material-symbols-outlined mr-1 align-middle text-base" title="Stock mínimo alcanzado" aria-label="Stock mínimo alcanzado">warning</span>
                       }
-                      {{ prod.stockActual }}
+                      {{ prod.stockDisponible }}
                     </span>
+                    <span class="ml-1 text-xs text-[#7e7576]">/ {{ prod.stockActual }}</span>
                   </td>
                   <td class="px-3 py-4">
                     <app-status-badge
@@ -206,7 +208,7 @@ export class ProductsComponent implements OnInit {
     this.editingProducto = null;
   }
 
-  onSave(data: Omit<Producto, "idProducto" | "activo" | "stockActual">): void {
+  onSave(data: Omit<Producto, "idProducto" | "activo" | "stockActual" | "stockDisponible">): void {
     const req$ = this.editingProducto
       ? this.productsApi.update(this.editingProducto.idProducto, data)
       : this.productsApi.create(data);

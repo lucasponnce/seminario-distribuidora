@@ -264,7 +264,7 @@ interface ChartPoint {
                       <div class="min-w-0 pr-2">
                         <p class="font-medium text-[#0f172a] truncate">{{ a.descripcion ?? a.codigoInterno }}</p>
                         <p class="text-[10px] text-[#b91c1c] font-medium">
-                          {{ a.stockActual === 0 ? 'Sin stock' : 'Stock bajo: ' + a.stockActual + ' u.' }}
+                          {{ a.stockDisponible === 0 ? 'Sin stock disponible' : 'Disponible bajo: ' + a.stockDisponible + ' u. (total ' + a.stockActual + ')' }}
                         </p>
                       </div>
                       <span class="rounded bg-white border border-[#e2e8f0] px-1.5 py-0.5 text-[10px] font-semibold text-[#475569] shrink-0">

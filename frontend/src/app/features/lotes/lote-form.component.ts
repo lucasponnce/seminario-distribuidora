@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, Output, OnChanges, inject, signal } from "@angular/core";
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 
-import { Lote } from "../../core/models/lote.model";
+import { Lote, LoteFormPayload } from "../../core/models/lote.model";
 import { Producto } from "../../core/models/producto.model";
 import { ProductsApiService } from "../../core/services/products/products.api.service";
 
@@ -21,21 +21,28 @@ import { ProductsApiService } from "../../core/services/products/products.api.se
             <label for="idProducto" class="mb-2 block text-[11px] font-semibold uppercase tracking-[0.05em] text-[#4c4546]">
               Producto *
             </label>
-            <select
-              id="idProducto"
-              formControlName="idProducto"
-              class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
-              [style.border-color]="(form.get('idProducto')?.touched && form.get('idProducto')?.invalid) ? '#ba1a1a' : ''"
-            >
-              <option value="">Seleccionar...</option>
-              @for (prod of productos(); track prod.idProducto) {
-                <option [value]="prod.idProducto">
-                  {{ prod.codigoInterno }} — {{ prod.descripcion }}
-                </option>
+            @if (lote) {
+              <div class="w-full rounded-lg border border-[#e2e2e2] bg-[#ececec] px-4 py-3 text-sm text-[#4c4546]">
+                {{ lote.producto?.codigoInterno }} — {{ lote.producto?.descripcion }}
+              </div>
+              <p class="mt-1 text-xs text-[#7e7576]">El producto no se puede modificar (CU-34).</p>
+            } @else {
+              <select
+                id="idProducto"
+                formControlName="idProducto"
+                class="w-full rounded-lg border border-[#e2e2e2] bg-[#f3f3f3] px-4 py-3 text-sm text-[#1b1b1b] outline-none focus:border-[#000000]"
+                [style.border-color]="(form.get('idProducto')?.touched && form.get('idProducto')?.invalid) ? '#ba1a1a' : ''"
+              >
+                <option value="">Seleccionar...</option>
+                @for (prod of productos(); track prod.idProducto) {
+                  <option [value]="prod.idProducto">
+                    {{ prod.codigoInterno }} — {{ prod.descripcion }}
+                  </option>
+                }
+              </select>
+              @if (form.get('idProducto')?.touched && form.get('idProducto')?.hasError('required')) {
+                <p class="mt-1 text-xs text-[#ba1a1a]">Requerido.</p>
               }
-            </select>
-            @if (form.get('idProducto')?.touched && form.get('idProducto')?.hasError('required')) {
-              <p class="mt-1 text-xs text-[#ba1a1a]">Requerido.</p>
             }
           </div>
 
@@ -103,7 +110,7 @@ import { ProductsApiService } from "../../core/services/products/products.api.se
 export class LoteFormComponent implements OnChanges {
   @Input() lote: Lote | null = null;
   @Input() serverError: string | null = null;
-  @Output() save = new EventEmitter<Omit<Lote, "idLote" | "fechaAlta" | "producto" | "activo" | "cantidad">>();
+  @Output() save = new EventEmitter<LoteFormPayload>();
   @Output() cancel = new EventEmitter<void>();
 
   private readonly fb = inject(FormBuilder);
@@ -143,7 +150,7 @@ export class LoteFormComponent implements OnChanges {
     if (this.form.invalid) return;
     const v = this.form.getRawValue();
     this.save.emit({
-      idProducto: Number(v.idProducto),
+      ...(this.lote ? {} : { idProducto: Number(v.idProducto) }),
       numeroLote: v.numeroLote.trim().toUpperCase(),
       fechaVencimiento: v.fechaVencimiento,
     });

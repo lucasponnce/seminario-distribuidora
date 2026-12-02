@@ -2,7 +2,7 @@ import { Component, computed, inject, OnInit, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { DatePipe, NgClass } from "@angular/common";
 
-import { Lote } from "../../core/models/lote.model";
+import { Lote, LoteFormPayload } from "../../core/models/lote.model";
 import { LotesApiService } from "../../core/services/lotes/lotes.api.service";
 import { DialogService } from "../../core/services/dialog/dialog.service";
 import { AuthService } from "../../core/auth/auth.service";
@@ -248,11 +248,18 @@ export class LotesComponent implements OnInit {
     this.editingLote = null;
   }
 
-  onSave(data: Omit<Lote, "idLote" | "fechaAlta" | "producto" | "activo" | "cantidad">): void {
+  onSave(data: LoteFormPayload): void {
     this.formError.set(null);
     const req$ = this.editingLote
-      ? this.lotesApi.update(this.editingLote.idLote, data)
-      : this.lotesApi.create(data);
+      ? this.lotesApi.update(this.editingLote.idLote, {
+          numeroLote: data.numeroLote,
+          fechaVencimiento: data.fechaVencimiento,
+        })
+      : this.lotesApi.create({
+          idProducto: data.idProducto!,
+          numeroLote: data.numeroLote,
+          fechaVencimiento: data.fechaVencimiento,
+        });
 
     req$.subscribe({
       next: () => {

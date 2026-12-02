@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateSaleDto } from './dto/create-sale.dto';
 import { AuthenticatedUser } from '../auth/jwt.strategy';
 import { EstadoVenta, Prisma, TipoComprobante, TipoMovimientoStock } from '../generated/prisma/client';
+import { corteVencimiento } from '../stock/stock-disponible.util';
 
 const INCLUIR_VENTA_COMPLETA = {
   cliente: true,
@@ -73,9 +74,10 @@ export class SalesService {
           throw new ConflictException(`Stock insuficiente o producto inactivo: ${producto?.descripcion}`);
         }
 
-        // FEFO: Buscar lotes vigentes ordenados por vencimiento
+        // FEFO: Buscar lotes vigentes ordenados por vencimiento.
+        // Un lote que vence hoy ya se considera vencido (RN-07).
         const lotes = await tx.lote.findMany({
-          where: { idProducto: linea.idProducto, activo: true, cantidad: { gt: 0 }, fechaVencimiento: { gt: fechaActual } },
+          where: { idProducto: linea.idProducto, activo: true, cantidad: { gt: 0 }, fechaVencimiento: { gt: corteVencimiento(fechaActual) } },
           orderBy: [{ fechaVencimiento: 'asc' }, { idLote: 'asc' }],
         });
 

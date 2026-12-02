@@ -11,6 +11,7 @@ export interface Producto {
   precioVenta: number;
   precioVentaMayorista: number;
   stockActual: number;
+  stockDisponible: number;
   stockMinimo: number;
   stockMaximo: number | null;
   activo: boolean;

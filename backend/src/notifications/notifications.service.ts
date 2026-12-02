@@ -3,6 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { WhatsappService } from '../whatsapp/whatsapp.service';
 import { Rol } from '../generated/prisma/client';
+import { obtenerStockDisponiblePorProducto } from '../stock/stock-disponible.util';
 
 /** Cantidad máxima de items por bloque (placeholders {{3}}..{{10}} de la plantilla). */
 const ITEMS_POR_BLOQUE = 8;
@@ -42,7 +43,7 @@ export class NotificationsService {
 
     const lineasProductos = productos.map(
       (p) =>
-        `🔹 ${p.descripcion ?? p.codigoInterno} (${p.codigoInterno}) — Stock: ${p.stockActual} (mín. ${p.stockMinimo})`,
+        `🔹 ${p.descripcion ?? p.codigoInterno} (${p.codigoInterno}) — Disponible: ${p.stockDisponible} (mín. ${p.stockMinimo})`,
     );
     const bloquesProductos = this.chunkPorCantidad(lineasProductos, ITEMS_POR_BLOQUE);
 
@@ -136,19 +137,31 @@ export class NotificationsService {
     const limite = new Date(hoy);
     limite.setDate(limite.getDate() + 7);
 
-    const productos = await this.prisma.producto.findMany({
+    const productosActivos = await this.prisma.producto.findMany({
       where: {
         activo: true,
         ...(productIds?.length ? { idProducto: { in: productIds } } : {}),
-        stockActual: { lte: this.prisma.producto.fields.stockMinimo },
       },
       select: {
+        idProducto: true,
         codigoInterno: true,
         descripcion: true,
         stockActual: true,
         stockMinimo: true,
       },
     });
+
+    const disponibles = await obtenerStockDisponiblePorProducto(
+      this.prisma,
+      productosActivos.map((p) => p.idProducto),
+    );
+
+    const productos = productosActivos
+      .map((p) => ({
+        ...p,
+        stockDisponible: disponibles.get(p.idProducto) ?? 0,
+      }))
+      .filter((p) => p.stockDisponible <= p.stockMinimo);
 
     const lotes = await this.prisma.lote.findMany({
       where: {

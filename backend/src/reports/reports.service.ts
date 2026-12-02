@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { StockService } from '../stock/stock.service';
 import { FindReportesDto } from './dto/find-reportes.dto';
 import { FindMovimientosDto } from '../stock/dto/find-movimientos.dto';
+import { obtenerStockDisponiblePorProducto } from '../stock/stock-disponible.util';
 
 @Injectable()
 export class ReportsService {
@@ -97,33 +98,56 @@ export class ReportsService {
 
   async stockMinimo() {
     const productos = await this.prisma.producto.findMany({
-      where: {
-        activo: true,
-        stockActual: { lte: this.prisma.producto.fields.stockMinimo },
-      },
+      where: { activo: true },
       include: { categoria: true },
-      orderBy: [{ stockActual: 'asc' }, { codigoInterno: 'asc' }],
     });
 
-    return productos.map((p) => ({
-      ...p,
-      faltante: p.stockMinimo - p.stockActual,
-      sinStock: p.stockActual === 0,
-    }));
+    const disponibles = await obtenerStockDisponiblePorProducto(
+      this.prisma,
+      productos.map((p) => p.idProducto),
+    );
+
+    return productos
+      .map((p) => {
+        const stockDisponible = disponibles.get(p.idProducto) ?? 0;
+        return {
+          ...p,
+          stockDisponible,
+          faltante: p.stockMinimo - stockDisponible,
+          sinStock: stockDisponible === 0,
+        };
+      })
+      .filter((p) => p.stockDisponible <= p.stockMinimo)
+      .sort(
+        (a, b) =>
+          a.stockDisponible - b.stockDisponible ||
+          a.codigoInterno.localeCompare(b.codigoInterno),
+      );
   }
 
   async stockSinStock() {
     const productos = await this.prisma.producto.findMany({
-      where: { activo: true, stockActual: 0 },
+      where: { activo: true },
       include: { categoria: true },
       orderBy: [{ codigoInterno: 'asc' }],
     });
 
-    return productos.map((p) => ({
-      ...p,
-      faltante: p.stockMinimo - p.stockActual,
-      sinStock: true,
-    }));
+    const disponibles = await obtenerStockDisponiblePorProducto(
+      this.prisma,
+      productos.map((p) => p.idProducto),
+    );
+
+    return productos
+      .map((p) => {
+        const stockDisponible = disponibles.get(p.idProducto) ?? 0;
+        return {
+          ...p,
+          stockDisponible,
+          faltante: p.stockMinimo - stockDisponible,
+          sinStock: true,
+        };
+      })
+      .filter((p) => p.stockDisponible === 0);
   }
 
   stockMovimientos(dto: FindMovimientosDto) {

@@ -249,7 +249,7 @@ import { extractErrorMessage } from '../../core/utils/api-error.util';
                   <tr class="bg-[#f3f3f3] text-[#4c4546]">
                     <th class="px-3 py-2 text-xs font-semibold uppercase tracking-[0.05em]">Producto</th>
                     <th class="px-3 py-2 text-xs font-semibold uppercase tracking-[0.05em] text-right">Cantidad</th>
-                    <th class="px-3 py-2 text-xs font-semibold uppercase tracking-[0.05em] text-right">Stock actual</th>
+                    <th class="px-3 py-2 text-xs font-semibold uppercase tracking-[0.05em] text-right">Disponible / total</th>
                     <th class="px-3 py-2 text-xs font-semibold uppercase tracking-[0.05em] text-center">Estado</th>
                   </tr>
                 </thead>
@@ -265,7 +265,10 @@ import { extractErrorMessage } from '../../core/utils/api-error.util';
                         }
                       </td>
                       <td class="px-3 py-2.5 text-right font-semibold">{{ d.cantidad }}</td>
-                      <td class="px-3 py-2.5 text-right font-mono">{{ stock }}</td>
+                      <td class="px-3 py-2.5 text-right font-mono">
+                        {{ stock }}
+                        <span class="text-xs text-[#7e7576]">/ {{ getStockTotal(d.idProducto) }}</span>
+                      </td>
                       <td class="px-3 py-2.5 text-center">
                         @if (suficiente) {
                           <span class="inline-flex items-center gap-1 rounded-full bg-[#e8f5e9] px-2.5 py-0.5 text-xs font-semibold text-[#2e7d32]">
@@ -349,6 +352,7 @@ export class SalesComponent implements OnInit {
   readonly confirmingVenta = signal<Venta | null>(null);
   readonly isConfirming = signal(false);
   readonly confirmStockMap = signal<Record<number, number>>({});
+  readonly confirmStockTotalMap = signal<Record<number, number>>({});
   searchTerm = '';
   estadoFilter = 'todos';
 
@@ -425,18 +429,26 @@ export class SalesComponent implements OnInit {
     this.confirmingVenta.set(venta);
     this.productsApi.getAll().subscribe({
       next: (prods) => {
-        const map: Record<number, number> = {};
+        const disponibles: Record<number, number> = {};
+        const totales: Record<number, number> = {};
         for (const p of prods) {
-          map[p.idProducto] = p.stockActual;
+          disponibles[p.idProducto] = p.stockDisponible;
+          totales[p.idProducto] = p.stockActual;
         }
-        this.confirmStockMap.set(map);
+        this.confirmStockMap.set(disponibles);
+        this.confirmStockTotalMap.set(totales);
       },
       error: () => {
-        const map: Record<number, number> = {};
+        const disponibles: Record<number, number> = {};
+        const totales: Record<number, number> = {};
         for (const d of venta.detalles ?? []) {
-          if (d.producto) map[d.idProducto] = d.producto.stockActual;
+          if (d.producto) {
+            disponibles[d.idProducto] = d.producto.stockDisponible;
+            totales[d.idProducto] = d.producto.stockActual;
+          }
         }
-        this.confirmStockMap.set(map);
+        this.confirmStockMap.set(disponibles);
+        this.confirmStockTotalMap.set(totales);
       },
     });
   }
@@ -444,10 +456,15 @@ export class SalesComponent implements OnInit {
   closeConfirmModal(): void {
     this.confirmingVenta.set(null);
     this.confirmStockMap.set({});
+    this.confirmStockTotalMap.set({});
   }
 
   getStockDisponible(idProducto: number): number {
     return this.confirmStockMap()[idProducto] ?? 0;
+  }
+
+  getStockTotal(idProducto: number): number {
+    return this.confirmStockTotalMap()[idProducto] ?? 0;
   }
 
   tieneStockSuficiente(venta: Venta): boolean {

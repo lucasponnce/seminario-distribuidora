@@ -115,7 +115,9 @@ import { CurrencyArsPipe } from "../shared/pipes/currency-ars.pipe";
                           }
                         </select>
                         @if (stockLinea($index) !== null) {
-                          <p class="mt-1 text-[11px] text-[#7e7576]">Stock disponible: {{ stockLinea($index) }}</p>
+                          <p class="mt-1 text-[11px] text-[#7e7576]">
+                            Disponible: {{ stockLinea($index) }} · Total: {{ stockTotalLinea($index) }}
+                          </p>
                         }
                         @if (linea.get('cantidad')?.touched && linea.get('cantidad')?.hasError('max')) {
                           <p class="mt-1 text-[11px] text-[#ba1a1a]">Supera el stock disponible.</p>
@@ -266,12 +268,18 @@ export class SaleFormComponent {
     linea.get("cantidad")?.setValidators([
       Validators.required,
       Validators.min(1),
-      Validators.max(producto.stockActual),
+      Validators.max(producto.stockDisponible),
     ]);
     linea.get("cantidad")?.updateValueAndValidity();
   }
 
   stockLinea(index: number): number | null {
+    const idProducto = Number(this.lineas.at(index).get("idProducto")?.value);
+    if (!idProducto) return null;
+    return this.productos().find((p) => p.idProducto === idProducto)?.stockDisponible ?? null;
+  }
+
+  stockTotalLinea(index: number): number | null {
     const idProducto = Number(this.lineas.at(index).get("idProducto")?.value);
     if (!idProducto) return null;
     return this.productos().find((p) => p.idProducto === idProducto)?.stockActual ?? null;
