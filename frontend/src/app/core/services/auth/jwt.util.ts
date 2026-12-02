@@ -31,5 +31,13 @@ export function decodeJwtPayload(token: string): JwtPayload {
 }
 
 export function mapBackendRole(rol: string): UserRole {
-  return ROLE_MAP[rol] ?? 'administrador';
+  const role = ROLE_MAP[rol];
+
+  // Si el backend devuelve un rol desconocido, fallamos cerrado en lugar de
+  // asumir privilegios de administrador.
+  if (!role) {
+    throw new Error(`Rol no reconocido: ${rol}`);
+  }
+
+  return role;
 }

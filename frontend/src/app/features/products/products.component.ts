@@ -3,9 +3,7 @@ import { FormsModule } from "@angular/forms";
 import { NgClass } from "@angular/common";
 
 import { Producto } from "../../core/models/producto.model";
-import { Categoria } from "../../core/models/categoria.model";
 import { ProductsApiService } from "../../core/services/products/products.api.service";
-import { CategoriesApiService } from "../../core/services/categories/categories.api.service";
 import { DialogService } from "../../core/services/dialog/dialog.service";
 import { AuthService } from "../../core/auth/auth.service";
 import { extractErrorMessage } from "../../core/utils/api-error.util";
@@ -82,7 +80,7 @@ import { ProductFormComponent } from "./product-form.component";
                   <td class="px-3 py-4">{{ prod.descripcion }}</td>
                   <td class="px-3 py-4">
                     <span class="rounded-full bg-[#f3f3f3] px-2 py-0.5 text-xs font-medium text-[#4c4546]">
-                      {{ getCategoryName(prod.idCategoria) }}
+                      {{ getCategoryName(prod) }}
                     </span>
                   </td>
                   <td class="whitespace-nowrap px-3 py-4 text-right font-semibold">{{ formatCurrency(prod.precioVenta) }}</td>
@@ -154,14 +152,12 @@ import { ProductFormComponent } from "./product-form.component";
 })
 export class ProductsComponent implements OnInit {
   private readonly productsApi = inject(ProductsApiService);
-  private readonly categoriesApi = inject(CategoriesApiService);
   private readonly dialog = inject(DialogService);
   private readonly authService = inject(AuthService);
   readonly canEdit = this.authService.getCurrentUser()?.role === 'administrador';
 
   readonly allProducts = signal<Producto[]>([]);
   readonly filteredProducts = signal<Producto[]>([]);
-  readonly categorias = signal<Categoria[]>([]);
   searchTerm = "";
   estadoFilter = "todos";
   showForm = signal(false);
@@ -173,9 +169,6 @@ export class ProductsComponent implements OnInit {
   }
 
   loadProducts(): void {
-    this.categoriesApi.getAll().subscribe((cats) => {
-      this.categorias.set(cats);
-    });
     this.productsApi.getAll().subscribe((prods) => {
       this.allProducts.set(prods);
       this.filterProducts();
@@ -188,14 +181,14 @@ export class ProductsComponent implements OnInit {
         this.allProducts(),
         this.searchTerm,
         this.estadoFilter,
-        (p) => [p.codigoInterno, p.descripcion, this.getCategoryName(p.idCategoria)],
+        (p) => [p.codigoInterno, p.descripcion, this.getCategoryName(p)],
         (a, b) => a.codigoInterno.localeCompare(b.codigoInterno),
       ),
     );
   }
 
-  getCategoryName(idCategoria: number): string {
-    return this.categorias().find((c) => c.idCategoria === idCategoria)?.nombre ?? "Sin categoría";
+  getCategoryName(producto: Producto): string {
+    return producto.categoria?.nombre ?? "Sin categoría";
   }
 
   formatCurrency(value: number): string {

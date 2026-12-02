@@ -28,11 +28,15 @@ export class CategoriesController {
     return this.categoriesService.create(dto);
   }
 
+  @UseGuards(RolesGuard)
+  @Roles(Rol.ADMINISTRADOR)
   @Get()
   findAll() {
     return this.categoriesService.findAll();
   }
 
+  @UseGuards(RolesGuard)
+  @Roles(Rol.ADMINISTRADOR)
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.categoriesService.findOne(id);

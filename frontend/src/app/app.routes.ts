@@ -39,7 +39,7 @@ export const routes: Routes = [
             const router = inject(Router);
             const role = auth.getCurrentUser()?.role;
             if (role === 'administrador') return router.createUrlTree(['/dashboard']);
-            if (role === 'encargado_stock') return router.createUrlTree(['/productos']);
+            if (role === 'encargado_stock') return router.createUrlTree(['/inventario']);
             if (role === 'vendedor') return router.createUrlTree(['/ventas']);
             if (role === 'encargado_devolucion') return router.createUrlTree(['/devoluciones']);
             return router.createUrlTree(['/login']);
@@ -56,7 +56,7 @@ export const routes: Routes = [
       {
         path: 'inventario',
         canActivate: [roleGuard],
-        data: { roles: ['administrador', 'encargado_stock', 'vendedor'] },
+        data: { roles: ['administrador', 'encargado_stock'] },
         loadComponent: () => import('./features/inventory/inventory.component').then((m) => m.InventoryComponent),
       },
       {
@@ -80,7 +80,7 @@ export const routes: Routes = [
       {
         path: 'ventas',
         canActivate: [roleGuard],
-        data: { roles: ['administrador', 'vendedor', 'encargado_stock'] },
+        data: { roles: ['administrador', 'vendedor', 'encargado_stock', 'encargado_devolucion'] },
         loadComponent: () => import('./features/sales/sales.component').then((m) => m.SalesComponent),
       },
       {

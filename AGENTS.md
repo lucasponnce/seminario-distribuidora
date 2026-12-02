@@ -63,11 +63,13 @@ El rol `ENCARGADO_STOCK` requiere teléfono (notificaciones WhatsApp). Validaci�
 ## Roles y navegación
 - Rutas y sidebar filtran por rol: categorías solo administrador; productos/inventario/clientes/proveedores según rol.
 - Login redirige según rol: administrador→`/dashboard`, vendedor→`/ventas`, encargado_stock→`/inventario`, encargado_devolucion→`/devoluciones`.
-- ABM de productos, clientes y proveedores: solo el administrador puede crear/editar/desactivar; otros roles solo lectura.
+- Productos y proveedores: solo el administrador puede crear/editar/desactivar; los demás roles solo lectura.
+- Clientes: administrador y vendedor pueden crear y editar; solo el administrador puede darlos de baja o reactivarlos (CU-20).
+- Ventas: el encargado de devolución puede consultarlas en modo lectura (`/ventas`) para asociar devoluciones (RF-21/CU-23).
+- Cualquier usuario autenticado puede cambiar su propia contraseña desde el header (`PATCH /auth/change-password`).
 
 ## Dependencias backend
 - `@nestjs/config` y `googleapis` (backups integrados con Google Drive).
 
 ## Documentación
-- `docs/DOCUMENTACION DISTRIBUIDORA.md` / `.docx` — documentación original del cliente.
-- `docs/Producto SW - Distribuidora.pdf` — documentación adicional del producto.
+- `docs/Producto SW - Distribuidora.pdf` — documentación del producto (fuente de lectura para los agentes).

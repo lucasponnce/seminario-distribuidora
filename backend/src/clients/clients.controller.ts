@@ -14,6 +14,8 @@ import { UpdateClientDto } from './dto/update-client.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { AuthenticatedUser } from '../auth/jwt.strategy';
 import { Rol } from '../generated/prisma/client';
 
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -41,7 +43,12 @@ export class ClientsController {
   }
 
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateClientDto) {
-    return this.clientsService.update(id, dto);
+  @Roles(Rol.ADMINISTRADOR, Rol.VENDEDOR)
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateClientDto,
+    @CurrentUser() usuario: AuthenticatedUser,
+  ) {
+    return this.clientsService.update(id, dto, usuario);
   }
 }

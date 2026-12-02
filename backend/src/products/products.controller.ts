@@ -30,11 +30,15 @@ export class ProductsController {
     return this.productsService.create(dto);
   }
 
+  @UseGuards(RolesGuard)
+  @Roles(Rol.ADMINISTRADOR, Rol.VENDEDOR, Rol.ENCARGADO_STOCK)
   @Get()
   findAll() {
     return this.productsService.findAll();
   }
 
+  @UseGuards(RolesGuard)
+  @Roles(Rol.ADMINISTRADOR, Rol.VENDEDOR, Rol.ENCARGADO_STOCK)
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.productsService.findOne(id);
