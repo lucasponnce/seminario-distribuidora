@@ -70,28 +70,28 @@ import { DialogService } from '../../core/services/dialog/dialog.service';
           </div>
         } @else {
           <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead class="border-b border-[#e5e7eb] bg-[#f8fafc] text-[#4c4546] uppercase tracking-wider text-[11px]">
-                <tr>
-                  <th class="px-5 py-3 font-semibold">Archivo</th>
-                  <th class="px-5 py-3 font-semibold">Fecha de creación</th>
-                  <th class="px-5 py-3 font-semibold">Tamaño</th>
-                  <th class="px-5 py-3 font-semibold text-right">Acciones</th>
+            <table class="w-full border-collapse text-left">
+              <thead>
+                <tr class="bg-[#f3f3f3] text-[#4c4546]">
+                  <th class="px-4 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Archivo</th>
+                  <th class="px-4 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Fecha de creación</th>
+                  <th class="px-4 py-3 text-xs font-semibold uppercase tracking-[0.05em]">Tamaño</th>
+                  <th class="px-4 py-3 text-xs font-semibold uppercase tracking-[0.05em] text-right">Acciones</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-[#f1f5f9]">
+              <tbody class="text-sm text-[#1b1b1b]">
                 @for (b of backups(); track b.id) {
-                  <tr class="hover:bg-[#f8fafc] transition-colors">
-                    <td class="px-5 py-3 font-mono font-medium text-[#0f172a]">
+                  <tr class="border-t border-[#e2e2e2] hover:bg-[#f9f9f9]">
+                    <td class="px-4 py-4 font-semibold">
                       {{ b.name }}
                     </td>
-                    <td class="px-5 py-3 text-[#475569] tabular-nums">
+                    <td class="px-4 py-4 text-[#4c4546] tabular-nums">
                       {{ b.createdTime | date:'dd/MM/yyyy HH:mm' }}
                     </td>
-                    <td class="px-5 py-3 text-[#475569] tabular-nums">
+                    <td class="px-4 py-4 text-[#4c4546] tabular-nums">
                       {{ formatSize(b.size) }}
                     </td>
-                    <td class="px-5 py-3 text-right space-x-2">
+                    <td class="px-4 py-4 text-right space-x-2">
                       <button
                         type="button"
                         (click)="descargarBackup(b.name)"
@@ -104,7 +104,7 @@ import { DialogService } from '../../core/services/dialog/dialog.service';
                         type="button"
                         (click)="confirmarRestauracion(b.name)"
                         [disabled]="restoring() || creating()"
-                        class="rounded-md border border-[#fecaca] bg-[#fff5f5] px-2.5 py-1 text-xs font-semibold text-[#b91c1c] hover:bg-[#fee2e2] disabled:opacity-50"
+                        class="rounded-md border border-[#cbd5e1] bg-[#eef2f6] px-2.5 py-1 text-xs font-medium text-[#1e293b] hover:bg-[#dfe5ec] disabled:opacity-50"
                       >
                         {{ restoringFile() === b.name ? 'Restaurando...' : 'Restaurar' }}
                       </button>

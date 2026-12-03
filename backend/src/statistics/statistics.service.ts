@@ -110,9 +110,13 @@ export class StatisticsService {
     };
 
     if (query.desde || query.hasta) {
+      const hastaDate = query.hasta ? new Date(query.hasta) : undefined;
+      if (hastaDate && query.hasta && query.hasta.length === 10) {
+        hastaDate.setUTCHours(23, 59, 59, 999);
+      }
       filtro.fechaHora = {
         ...(query.desde ? { gte: new Date(query.desde) } : {}),
-        ...(query.hasta ? { lte: new Date(query.hasta) } : {}),
+        ...(hastaDate ? { lte: hastaDate } : {}),
       };
     }
 

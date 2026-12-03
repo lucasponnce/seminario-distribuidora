@@ -201,6 +201,8 @@ export class BackupsService {
         dbUrl,
         '--clean',
         '--if-exists',
+        '--no-owner',
+        '--no-acl',
         tempFilePath,
       ]);
 

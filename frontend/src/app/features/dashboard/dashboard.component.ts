@@ -149,11 +149,8 @@ interface ChartPoint {
               <div class="w-full overflow-x-auto">
                 <svg
                   #chartSvg
-                  [attr.width]="svgWidth()"
-                  [attr.height]="chartSvgHeight"
-                  class="block w-full cursor-crosshair select-none"
+                  class="block w-full h-auto cursor-crosshair select-none"
                   [attr.viewBox]="'0 0 ' + svgWidth() + ' ' + chartSvgHeight"
-                  preserveAspectRatio="none"
                   (mousemove)="onChartMouseMove($event, chartSvg)"
                   (mouseleave)="onChartMouseLeave()"
                 >
@@ -433,7 +430,26 @@ export class DashboardComponent implements OnInit {
   }
 
   diasFacturacion = computed<BillingStatisticDay[]>(() => {
-    return this.billing()?.detallePorDia ?? [];
+    const raw = this.billing()?.detallePorDia ?? [];
+    if (this.filtroPreset() !== 'todo' || raw.length <= 45) {
+      return raw;
+    }
+    const porMes = new Map<string, { totalFacturado: number; cantidadVentas: number }>();
+    for (const d of raw) {
+      const mes = String(d.fecha).slice(0, 7);
+      const prev = porMes.get(mes) ?? { totalFacturado: 0, cantidadVentas: 0 };
+      porMes.set(mes, {
+        totalFacturado: prev.totalFacturado + Number(d.totalFacturado),
+        cantidadVentas: prev.cantidadVentas + Number(d.cantidadVentas),
+      });
+    }
+    return Array.from(porMes.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([mes, vals]) => ({
+        fecha: `${mes}-01`,
+        totalFacturado: vals.totalFacturado,
+        cantidadVentas: vals.cantidadVentas,
+      }));
   });
 
   ticketPromedio = computed<number>(() => {
@@ -452,8 +468,18 @@ export class DashboardComponent implements OnInit {
   maxFacturacionDia = computed<number>(() => {
     const dias = this.diasFacturacion();
     if (dias.length === 0) return 1;
-    const max = Math.max(...dias.map((d) => Number(d.totalFacturado)));
-    return max > 0 ? max : 1;
+    const rawMax = Math.max(...dias.map((d) => Number(d.totalFacturado)));
+    if (rawMax <= 0) return 1;
+    const rawStep = rawMax / 4;
+    const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    const normalized = rawStep / magnitude;
+    let niceStep: number;
+    if (normalized <= 1) niceStep = 1 * magnitude;
+    else if (normalized <= 2) niceStep = 2 * magnitude;
+    else if (normalized <= 2.5) niceStep = 2.5 * magnitude;
+    else if (normalized <= 5) niceStep = 5 * magnitude;
+    else niceStep = 10 * magnitude;
+    return niceStep * 4;
   });
 
   totalAlertas = computed<number>(() => {
@@ -516,6 +542,7 @@ export class DashboardComponent implements OnInit {
   aplicarPreset(preset: PeriodoPreset): void {
     this.filtroPreset.set(preset);
     this.diaSeleccionado.set(null);
+    this.billing.set(null);
     this.cargarEstadisticas();
   }
 
@@ -558,10 +585,6 @@ export class DashboardComponent implements OnInit {
   }
 
   svgWidth(): number {
-    const slots = this.diasFacturacion().length;
-    if (slots > 25) {
-      return this.chartLeftMargin + slots * 24 + 20;
-    }
     return this.chartBaseWidth;
   }
 
