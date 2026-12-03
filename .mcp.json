@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "distribuidora": {
+      "type": "stdio",
+      "command": "/home/zappa/.nvm/versions/node/v24.16.0/bin/node",
+      "args": [
+        "/home/zappa/Desktop/workspace/seminario-distribuidora/mcp/dist/index.js"
+      ],
+      "env": {}
+    }
+  }
+}
