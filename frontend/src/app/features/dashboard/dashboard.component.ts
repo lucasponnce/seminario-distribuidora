@@ -631,14 +631,6 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  seleccionarDia(dia: BillingStatisticDay): void {
-    if (this.diaSeleccionado()?.fecha === dia.fecha) {
-      this.diaSeleccionado.set(null);
-    } else {
-      this.diaSeleccionado.set(dia);
-    }
-  }
-
   onChartMouseMove(event: MouseEvent, svgEl: Element): void {
     const pts = this.points();
     if (pts.length === 0) return;

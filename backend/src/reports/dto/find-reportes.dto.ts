@@ -1,4 +1,3 @@
-import { Type } from 'class-transformer';
 import { IsISO8601, IsOptional } from 'class-validator';
 
 // Query params para los reportes por período.

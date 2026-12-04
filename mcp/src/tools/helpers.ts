@@ -13,13 +13,13 @@ export interface ToolContext {
 
 export type ToolResult = CallToolResult;
 
-export function ok(data: unknown): ToolResult {
+function ok(data: unknown): ToolResult {
   return {
     content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
   };
 }
 
-export function errorResult(error: unknown): ToolResult {
+function errorResult(error: unknown): ToolResult {
   const mensaje =
     error instanceof ApiError
       ? error.message

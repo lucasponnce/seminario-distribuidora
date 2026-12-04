@@ -11,7 +11,7 @@ export const TIPOS_COMPROBANTE_VENTA = [
 
 export type TipoComprobanteVenta = (typeof TIPOS_COMPROBANTE_VENTA)[number];
 
-export const ESTADOS_VENTA = ['PENDIENTE', 'CONFIRMADA', 'ENTREGADA', 'CANCELADA'] as const;
+const ESTADOS_VENTA = ['PENDIENTE', 'CONFIRMADA', 'ENTREGADA', 'CANCELADA'] as const;
 
 export type EstadoVenta = (typeof ESTADOS_VENTA)[number];
 

@@ -2,7 +2,7 @@ import { Lote } from './lote.model';
 import { Producto } from './producto.model';
 import { Usuario } from './usuario.model';
 
-export const TIPOS_MOVIMIENTO_STOCK = [
+const TIPOS_MOVIMIENTO_STOCK = [
   'VENTA',
   'COMPRA',
   'AJUSTE',

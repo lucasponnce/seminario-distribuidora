@@ -26,10 +26,6 @@ export class ReturnsApiService {
     return this.http.get<Devolucion[]>(this.baseUrl, { params });
   }
 
-  getOne(id: number): Observable<Devolucion> {
-    return this.http.get<Devolucion>(`${this.baseUrl}/${id}`);
-  }
-
   create(data: CreateDevolucionPayload): Observable<Devolucion> {
     return this.http.post<Devolucion>(this.baseUrl, data);
   }

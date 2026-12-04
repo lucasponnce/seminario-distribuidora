@@ -3,8 +3,6 @@ import { SalesService } from './sales.service';
 
 const usuario = { idUsuario: 1 } as any;
 
-const futuro = new Date(Date.now() + 1000 * 60 * 60 * 24 * 30);
-
 // ---------- create: subtotal y número de comprobante ----------
 const crearParaCreate = (ultimoComprobante: string | null) => {
   const prisma = {

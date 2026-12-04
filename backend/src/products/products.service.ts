@@ -8,7 +8,6 @@ import { HistorialPreciosService } from '../historial-precios/historial-precios.
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { AuthenticatedUser } from '../auth/jwt.strategy';
-import { Prisma } from '../generated/prisma/client';
 import { obtenerStockDisponiblePorProducto } from '../stock/stock-disponible.util';
 
 @Injectable()

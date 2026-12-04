@@ -10,7 +10,7 @@ export const TIPOS_COMPROBANTE_COMPRA = [
 
 export type TipoComprobanteCompra = (typeof TIPOS_COMPROBANTE_COMPRA)[number];
 
-export const ESTADOS_COMPRA = ['PENDIENTE', 'CONFIRMADA', 'RECIBIDA', 'CANCELADA'] as const;
+const ESTADOS_COMPRA = ['PENDIENTE', 'CONFIRMADA', 'RECIBIDA', 'CANCELADA'] as const;
 
 export type EstadoCompra = (typeof ESTADOS_COMPRA)[number];
 

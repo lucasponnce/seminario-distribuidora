@@ -40,19 +40,3 @@ export async function obtenerStockDisponiblePorProducto(
     grupos.map((grupo) => [grupo.idProducto, grupo._sum.cantidad ?? 0]),
   );
 }
-
-export async function calcularStockDisponible(
-  prisma: LoteClient,
-  idProducto: number,
-): Promise<number> {
-  const agregado = await prisma.lote.aggregate({
-    where: {
-      idProducto,
-      activo: true,
-      fechaVencimiento: { gt: corteVencimiento() },
-    },
-    _sum: { cantidad: true },
-  });
-
-  return agregado._sum.cantidad ?? 0;
-}

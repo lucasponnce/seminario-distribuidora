@@ -2,11 +2,11 @@ import { Producto } from './producto.model';
 import { Usuario } from './usuario.model';
 import { Venta } from './venta.model';
 
-export const ESTADOS_DEVOLUCION = ['PENDIENTE', 'ACEPTADA', 'RECHAZADA'] as const;
+const ESTADOS_DEVOLUCION = ['PENDIENTE', 'ACEPTADA', 'RECHAZADA'] as const;
 
 export type EstadoDevolucion = (typeof ESTADOS_DEVOLUCION)[number];
 
-export const ESTADOS_REVISION_DEVOLUCION = ['ACEPTADA', 'RECHAZADA'] as const;
+const ESTADOS_REVISION_DEVOLUCION = ['ACEPTADA', 'RECHAZADA'] as const;
 
 export type EstadoRevisionDevolucion = (typeof ESTADOS_REVISION_DEVOLUCION)[number];
 

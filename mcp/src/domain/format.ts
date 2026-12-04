@@ -118,10 +118,6 @@ export function rangoUltimosDias(dias: number, hoy: string = hoyBuenosAires()) {
   return { desde: sumarDias(hoy, -dias), hasta: hoy };
 }
 
-export function esFechaISO(value: string): boolean {
-  return ISO_DATE_RE.test(value) || !Number.isNaN(Date.parse(value));
-}
-
 export function redondear(value: number, decimales = 2): number {
   const factor = 10 ** decimales;
   return Math.round(value * factor) / factor;

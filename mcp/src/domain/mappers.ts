@@ -2,9 +2,7 @@ import {
   fechaBuenosAires,
   fechaHoraLegible,
   money,
-  normalizarTexto,
   soloFecha,
-  toNumber,
 } from "./format.js";
 import { calcularEstadoLote } from "./stock.js";
 import type {
@@ -369,13 +367,4 @@ export function mapearAlertaStock(alerta: AlertaStockMinimo) {
     sinStock: alerta.sinStock,
     items: alerta.items.map(mapearProducto),
   };
-}
-
-/** Resumen de texto para búsquedas de lotes y productos. */
-export function textoProducto(producto: Pick<Producto, "codigoInterno" | "descripcion">): string {
-  return normalizarTexto(`${producto.codigoInterno} ${producto.descripcion ?? ""}`);
-}
-
-export function totalUnidades(detalles: Array<{ cantidad: number }> | undefined): number {
-  return detalles?.reduce((total, detalle) => total + toNumber(detalle.cantidad), 0) ?? 0;
 }

@@ -133,12 +133,3 @@ function esErrorDuplicadoDePrisma(error: unknown): boolean {
     (error as { code?: string }).code === 'P2002'
   );
 }
-
-function esErrorDeRestriccionDePrisma(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: string }).code === 'P2003'
-  );
-}
