@@ -390,7 +390,7 @@ interface ChartPoint {
                 <h3 class="text-xs font-bold uppercase tracking-wider text-[#0f172a]">Lotes próximos a vencer</h3>
                 <span class="rounded bg-[#ffedd5] px-2 py-0.5 text-xs font-bold text-[#ea580c]">{{ alertasVencimiento.total() }}</span>
               </div>
-              <p class="text-xs text-[#64748b] mb-3">Lotes con vencimiento en menos de 30 días.</p>
+              <p class="text-xs text-[#64748b] mb-3">Lotes con vencimiento en 7 días o menos.</p>
               <a routerLink="/lotes" class="text-xs font-bold text-[#0f172a] hover:underline">Controlar lotes →</a>
             </div>
           </div>
