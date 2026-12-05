@@ -4,6 +4,9 @@ import { StockService } from '../stock/stock.service';
 import { FindReportesDto } from './dto/find-reportes.dto';
 import { FindMovimientosDto } from '../stock/dto/find-movimientos.dto';
 import { obtenerStockDisponiblePorProducto } from '../stock/stock-disponible.util';
+import { EstadoCompra, EstadoVenta } from '../generated/prisma/client';
+
+const VENTAS_FACTURABLES = [EstadoVenta.CONFIRMADA, EstadoVenta.ENTREGADA];
 
 @Injectable()
 export class ReportsService {
@@ -50,7 +53,10 @@ export class ReportsService {
     const { desde, hasta } = this.resolverRango(dto);
 
     const compras = await this.prisma.compra.findMany({
-      where: { fechaHora: { gte: desde, lte: hasta } },
+      where: {
+        fechaHora: { gte: desde, lte: hasta },
+        estado: EstadoCompra.CONFIRMADA,
+      },
       include: {
         proveedor: true,
         usuario: { select: { idUsuario: true, nombre: true, apellido: true, username: true, rol: true } },
@@ -75,7 +81,10 @@ export class ReportsService {
     const { desde, hasta } = this.resolverRango(dto);
 
     const ventas = await this.prisma.venta.findMany({
-      where: { fechaHora: { gte: desde, lte: hasta } },
+      where: {
+        fechaHora: { gte: desde, lte: hasta },
+        estado: { in: VENTAS_FACTURABLES },
+      },
       include: {
         cliente: true,
         usuario: { select: { idUsuario: true, nombre: true, apellido: true, username: true, rol: true } },
