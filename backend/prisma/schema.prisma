@@ -29,7 +29,6 @@ enum EstadoVenta {
 enum EstadoCompra {
   PENDIENTE
   CONFIRMADA
-  RECIBIDA
   CANCELADA
 }
 
