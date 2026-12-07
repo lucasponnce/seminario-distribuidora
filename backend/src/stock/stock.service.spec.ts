@@ -65,7 +65,7 @@ describe('StockService.ajustar', () => {
     expect(resultado.stockNuevo).toBe(60);
   });
 
-  it('registra el movimiento como AJUSTE, sin referencia y con motivo recortado (RN-05, RN-11)', async () => {
+  it('registra el movimiento como AJUSTE, sin referencia y con motivo recortado (RN-05, RN-12)', async () => {
     const { prisma } = crearPrismaMock(10);
     const service = new StockService(prisma as any);
 

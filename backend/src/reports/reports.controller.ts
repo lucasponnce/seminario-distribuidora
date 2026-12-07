@@ -14,7 +14,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Rol } from '../generated/prisma/client';
 
-// RF-35 / CU-24: reportes de compras, ventas y stock (solo administrador).
+// RF-38 / CU-24: reportes de compras, ventas y stock (solo administrador).
 @UseGuards(JwtAuthGuard)
 @Controller('reports')
 export class ReportsController {

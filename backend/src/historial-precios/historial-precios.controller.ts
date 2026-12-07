@@ -13,7 +13,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Rol } from '../generated/prisma/client';
 
-// RF-38 / RN-06: consulta de la trazabilidad de cambios de precios.
+// RF-10 / RN-06: consulta de la trazabilidad de cambios de precios.
 // Solo el administrador gestiona productos y sus precios.
 @UseGuards(JwtAuthGuard)
 @Controller('historial-precios')

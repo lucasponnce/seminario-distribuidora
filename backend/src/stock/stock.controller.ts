@@ -14,7 +14,7 @@ import { Rol } from '../generated/prisma/client';
 export class StockController {
   constructor(private readonly stockService: StockService) {}
 
-  // RF-24 / CU-37: sólo el encargado de stock realiza ajustes
+  // RF-27 / CU-38: sólo el encargado de stock realiza ajustes
   @UseGuards(RolesGuard)
   @Roles(Rol.ENCARGADO_STOCK)
   @Post('ajustes')
@@ -25,7 +25,7 @@ export class StockController {
     return this.stockService.ajustar(dto, usuario);
   }
 
-  // RF-25 / CU-40: historial de movimientos de stock (filtros + paginación)
+  // RF-28 / CU-41: historial de movimientos de stock (filtros + paginación)
   @UseGuards(RolesGuard)
   @Roles(Rol.ADMINISTRADOR, Rol.ENCARGADO_STOCK)
   @UsePipes(
@@ -40,7 +40,7 @@ export class StockController {
     return this.stockService.findMovimientos(dto);
   }
 
-  // RF-26 / CU-38: alertas de stock mínimo alcanzado
+  // RF-29 / CU-39: alertas de stock mínimo alcanzado
   @UseGuards(RolesGuard)
   @Roles(Rol.ADMINISTRADOR, Rol.ENCARGADO_STOCK)
   @Get('alertas/stock-minimo')

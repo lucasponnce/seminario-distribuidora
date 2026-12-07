@@ -23,7 +23,7 @@ interface RegistrarCambioPrecioParams {
 export class HistorialPreciosService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // RF-38 / RN-06: registro automático al modificar precios.
+  // RF-10 / RN-06: registro automático al modificar precios.
   // Se ejecuta dentro de la transacción de actualización del producto.
   async registrar(
     tx: Prisma.TransactionClient,

@@ -7,7 +7,7 @@ import {
   Min,
 } from 'class-validator';
 
-// Query params para el historial de precios (RF-38 / RN-06).
+// Query params para el historial de precios (RF-10 / RN-06).
 // Los numéricos se convierten con @Type porque el ValidationPipe global
 // no tiene `transform: true`; el pipe del método devuelve la instancia.
 export class FindHistorialPreciosDto {

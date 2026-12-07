@@ -120,7 +120,7 @@ export class AuthService {
     return { message: 'Contraseña actualizada' };
   }
 
-  // RF-5 / CU-43: el usuario cambia su propia contraseña validando la actual
+  // RF-5 / CU-44: el usuario cambia su propia contraseña validando la actual
   async changePassword(usuario: AuthenticatedUser, dto: ChangePasswordDto) {
     const actual = await this.prisma.usuario.findUnique({
       where: { idUsuario: usuario.idUsuario },

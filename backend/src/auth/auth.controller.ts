@@ -55,7 +55,7 @@ export class AuthController {
     return this.authService.resetPassword(dto);
   }
 
-  // RF-5 / CU-43: cualquier usuario autenticado puede cambiar su propia contraseña
+  // RF-5 / CU-44: cualquier usuario autenticado puede cambiar su propia contraseña
   @UseGuards(JwtAuthGuard)
   @HttpCode(200)
   @Patch('change-password')

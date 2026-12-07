@@ -83,7 +83,7 @@ import { AdjustFormComponent } from './adjust-form.component';
       </div>
 
       @if (vistaTab() === 'alertas') {
-        <!-- RF-26 / CU-38: alertas de stock mínimo -->
+        <!-- RF-29 / CU-39: alertas de stock mínimo -->
         <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-sm">
         <div class="mb-4 flex items-center gap-2">
           <span class="material-symbols-outlined text-[#ba1a1a]">warning</span>
@@ -127,7 +127,7 @@ import { AdjustFormComponent } from './adjust-form.component';
       }
 
       @if (vistaTab() === 'vencimientos') {
-        <!-- RF-28 / CU-39: alertas de vencimiento próximo -->
+        <!-- RF-31 / CU-40: alertas de vencimiento próximo -->
         <div class="rounded-xl border border-[#e2e2e2] bg-white p-6 shadow-sm">
           <div class="mb-4 flex items-center justify-between">
             <div class="flex items-center gap-2">

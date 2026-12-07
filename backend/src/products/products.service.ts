@@ -116,7 +116,7 @@ export class ProductsService {
     // Verificamos que el código interno no esté en uso por otro producto
     await this.verificarCodigoInternoNoDuplicado(dto.codigoInterno, id);
 
-    // RF-38 / RN-06: detectamos si cambió algún precio para registrar el historial.
+    // RF-10 / RN-06: detectamos si cambió algún precio para registrar el historial.
     const cambioPrecio =
       (dto.precioCosto !== undefined &&
         Number(producto.precioCosto) !== Number(dto.precioCosto)) ||

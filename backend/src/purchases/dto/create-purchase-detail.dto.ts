@@ -15,7 +15,7 @@ export class CreatePurchaseDetailDto {
     @IsNotEmpty()
     precioCosto!: number;
 
-    // La compra define en qué lote entra la mercadería (RN-09 / RN-10 / RN-12)
+    // La compra define en qué lote entra la mercadería (RN-10 / RN-13 / RN-14)
     @IsString()
     @IsNotEmpty()
     @MaxLength(50)

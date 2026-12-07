@@ -129,3 +129,50 @@ describe('ReturnsService.create - otras particiones inválidas', () => {
     );
   });
 });
+
+describe('ReturnsService.revisar - devolución rechazada', () => {
+  const crearServicioRevision = () => {
+    const devolucion = {
+      idDevolucion: 5,
+      idVenta: 1,
+      estado: 'PENDIENTE',
+      detalles: [{ idProducto: 10, cantidad: 3, idLote: null, producto: { idProducto: 10, stockActual: 20 } }],
+    };
+    const tx = {
+      devolucion: {
+        findUnique: jest.fn().mockResolvedValue(devolucion),
+        update: jest.fn().mockResolvedValue({}),
+        findUniqueOrThrow: jest.fn().mockResolvedValue({ ...devolucion, estado: 'RECHAZADA' }),
+      },
+      movimientoStock: { createMany: jest.fn(), create: jest.fn() },
+      lote: { findFirst: jest.fn(), update: jest.fn() },
+      producto: { update: jest.fn() },
+    };
+    const prisma = { $transaction: jest.fn((cb) => cb(tx)) };
+    return { service: new ReturnsService(prisma as any), tx };
+  };
+
+  // RF-35 / RN-08: rechazada no modifica stock y sólo registra el resultado.
+  it('guarda el resultado y no toca stock ni crea movimientos', async () => {
+    const { service, tx } = crearServicioRevision();
+
+    await service.revisar(5, { estado: 'RECHAZADA', observaciones: 'No corresponde' } as any, usuario);
+
+    expect(tx.devolucion.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ estado: 'RECHAZADA', observaciones: 'No corresponde' }),
+      }),
+    );
+    expect(tx.movimientoStock.createMany).not.toHaveBeenCalled();
+    expect(tx.movimientoStock.create).not.toHaveBeenCalled();
+    expect(tx.lote.update).not.toHaveBeenCalled();
+    expect(tx.producto.update).not.toHaveBeenCalled();
+  });
+
+  it('exige observaciones al rechazar y no actualiza la devolución', async () => {
+    const { service, tx } = crearServicioRevision();
+
+    await expect(service.revisar(5, { estado: 'RECHAZADA' } as any, usuario)).rejects.toThrow(BadRequestException);
+    expect(tx.devolucion.update).not.toHaveBeenCalled();
+  });
+});

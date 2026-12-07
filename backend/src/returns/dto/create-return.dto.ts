@@ -15,7 +15,7 @@ export class CreateReturnDto {
   @Min(1)
   idVenta!: number;
 
-  // RF-31: la devolución siempre indica el motivo
+  // RF-34: la devolución siempre indica el motivo
   @IsString()
   @Matches(/\S/, { message: 'El motivo de la devolución es obligatorio.' })
   @MaxLength(300)

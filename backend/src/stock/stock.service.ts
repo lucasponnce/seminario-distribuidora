@@ -29,7 +29,7 @@ const INCLUIR_MOVIMIENTO = {
 export class StockService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // RF-26 / CU-38 / RN-15: productos activos con stock disponible <= stock mínimo
+  // RF-29 / CU-39 / RN-15: productos activos con stock disponible <= stock mínimo
   async findAlertasStockMinimo() {
     const productos = await this.prisma.producto.findMany({
       where: { activo: true },
@@ -118,7 +118,7 @@ export class StockService {
         data: { stockActual: stockNuevo, fechaUltimaActualizacion: new Date() },
       });
 
-      // RN-11: los ajustes manuales no llevan referencia asociada
+      // RN-12: los ajustes manuales no llevan referencia asociada
       return tx.movimientoStock.create({
         data: {
           idProducto: dto.idProducto,

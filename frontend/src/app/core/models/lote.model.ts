@@ -18,7 +18,7 @@ export interface CreateLotePayload {
   activo?: boolean;
 }
 
-// CU-34: al editar un lote solo se envían número y vencimiento.
+// CU-35: al editar un lote solo se envían número y vencimiento.
 export interface UpdateLotePayload {
   numeroLote?: string;
   fechaVencimiento?: string;

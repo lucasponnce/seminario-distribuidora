@@ -9,7 +9,7 @@ import {
 } from 'class-validator';
 import { TipoMovimientoStock } from '../../generated/prisma/client';
 
-// Query params para el historial de movimientos (RF-25 / CU-40).
+// Query params para el historial de movimientos (RF-28 / CU-41).
 // Los numéricos se convierten con @Type porque el ValidationPipe global
 // no tiene `transform: true`; el pipe del método devuelve la instancia.
 export class FindMovimientosDto {

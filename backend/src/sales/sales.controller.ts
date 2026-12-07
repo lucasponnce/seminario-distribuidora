@@ -32,7 +32,7 @@ export class SalesController {
     return this.salesService.create(dto, usuario);
   }
 
-  // RF-20: administrador, vendedor y encargado de stock consultan ventas
+  // RF-22 / CU-23: administrador, vendedor y encargado de stock consultan ventas
   @UseGuards(RolesGuard)
   @Roles(Rol.ADMINISTRADOR, Rol.VENDEDOR, Rol.ENCARGADO_STOCK, Rol.ENCARGADO_DEVOLUCION)
   @Get()
@@ -47,7 +47,7 @@ export class SalesController {
     return this.salesService.findOne(id);
   }
 
-  // RF-21 / RF-22 / RF-23: al confirmar se valida stock, se actualiza y se registran los movimientos
+  // RF-23 / RF-24 / RF-25: al confirmar se valida stock, se actualiza y se registran los movimientos
   @UseGuards(RolesGuard)
   @Roles(Rol.VENDEDOR)
   @Patch(':id/confirmar')

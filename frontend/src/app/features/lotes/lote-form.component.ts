@@ -25,7 +25,7 @@ import { ProductsApiService } from "../../core/services/products/products.api.se
               <div class="w-full rounded-lg border border-[#e2e2e2] bg-[#ececec] px-4 py-3 text-sm text-[#4c4546]">
                 {{ lote.producto?.codigoInterno }} — {{ lote.producto?.descripcion }}
               </div>
-              <p class="mt-1 text-xs text-[#7e7576]">El producto no se puede modificar (CU-34).</p>
+              <p class="mt-1 text-xs text-[#7e7576]">El producto no se puede modificar (CU-35).</p>
             } @else {
               <select
                 id="idProducto"

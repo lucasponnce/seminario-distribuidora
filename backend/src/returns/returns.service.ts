@@ -97,15 +97,9 @@ export class ReturnsService {
 
       if (dto.estado === EstadoDevolucion.ACEPTADA) {
         for (const detalle of devolucion.detalles) await this.reingresarAlStock(tx, devolucion, detalle, usuario);
-      } else {
-        await tx.movimientoStock.createMany({
-          data: devolucion.detalles.map((detalle) => ({
-            idProducto: detalle.idProducto, idUsuario: usuario.idUsuario, tipoOperacion: TipoMovimientoStock.DEVOLUCION,
-            cantidad: 0, stockAnterior: detalle.producto.stockActual, stockNuevo: detalle.producto.stockActual,
-            motivo: `Devolución #${idDevolucion} rechazada`, referenciaId: idDevolucion,
-          })),
-        });
       }
+      // Rechazada: no se toca el stock ni se registran movimientos (RF-35 / RN-08).
+      // El resultado de la revisión ya quedó guardado en el update de arriba.
 
       return tx.devolucion.findUniqueOrThrow({ where: { idDevolucion }, include: INCLUIR_DEVOLUCION });
     });

@@ -23,7 +23,7 @@ const SEED_FILE = path.join(__dirname, 'seed.sql');
  */
 function normalizarReglasDeNegocio(client) {
   return client.query(`
-    -- RN-11 / RFQ-23: los egresos por Venta venían etiquetados como AJUSTE.
+    -- RN-12 / RF-25: los egresos por Venta venían etiquetados como AJUSTE.
     -- Los ajustes de verdad no llevan referencia; las ventas sí.
     UPDATE "MovimientoStock"
        SET tipo_operacion = 'VENTA'
@@ -32,7 +32,7 @@ function normalizarReglasDeNegocio(client) {
        AND EXISTS (SELECT 1 FROM "Venta" v
                     WHERE v.id_venta = "MovimientoStock".referencia_id);
 
-    -- RF-32 / RN-11: los reingresos por devolución venían etiquetados como COMPRA.
+    -- RF-35 / RN-12: los reingresos por devolución venían etiquetados como COMPRA.
     -- El Excel no trae el lote, por eso estos movimientos históricos quedan sin id_lote.
     UPDATE "MovimientoStock"
        SET tipo_operacion = 'DEVOLUCION'
@@ -41,9 +41,9 @@ function normalizarReglasDeNegocio(client) {
        AND EXISTS (SELECT 1 FROM "Devolucion" d
                      WHERE d.id_devolucion = "MovimientoStock".referencia_id);
 
-    -- RN-09: el stock actual es la suma de las cantidades de los lotes activos.
+    -- RN-10: el stock actual es la suma de las cantidades de los lotes activos.
     -- La diferencia entre el stock que trae el Excel y el que dicen los lotes se
-    -- registra como un ajuste, con motivo (RN-05) y sin referencia (RN-11). Así la
+    -- registra como un ajuste, con motivo (RN-05) y sin referencia (RN-12). Así la
     -- cadena de movimientos sigue cuadrando con el stock (RN-06) y queda auditing
     -- de por qué cambió cada cantidad. Va antes del UPDATE porque lee el valor viejo.
     INSERT INTO "MovimientoStock"
@@ -61,7 +61,7 @@ function normalizarReglasDeNegocio(client) {
                    ORDER BY id_usuario LIMIT 1) u
      WHERE p.stock_actual <> t.total;
 
-    -- RN-09: recién ahora se puede llevar el stock al total de los lotes.
+    -- RN-10: recién ahora se puede llevar el stock al total de los lotes.
     -- Solo productos que ya tienen lotes: si el Excel viniera sin esa hoja, no
     -- se pone en cero un producto que sí tiene mercadería.
     UPDATE "Producto" p
@@ -70,7 +70,7 @@ function normalizarReglasDeNegocio(client) {
               FROM "Lote" WHERE activo GROUP BY id_producto) t
      WHERE p.id_producto = t.id_producto;
 
-    -- RFQ-14: la línea es cantidad x precio, y el total es el subtotal.
+    -- RF-15: la línea es cantidad x precio, y el total es el subtotal.
     UPDATE "DetalleVenta"
        SET subtotal_linea = round(cantidad * precio_unitario_historico, 2);
 

@@ -34,7 +34,7 @@ import { Rol } from '../generated/prisma/client';
 //Las dos búsquedas devuelven vacío, entonces lanza:
 //No hay lotes activos y vigentes para el producto 19.
 //Como todo corre dentro de una transacción, el error hace rollback y la devolución sigue PENDIENTE. No se modifica stock ni se crea movimiento.
-//Rechazarla sí funciona, porque el rechazo no necesita lote: sólo registra el movimiento con cantidad: 0 y no toca el stock.
+//Rechazarla sí funciona, porque el rechazo no necesita lote: sólo actualiza el resultado de la revisión; no toca el stock ni crea movimientos.
 //En resumen: el Excel vendió un producto que nunca tuvo lote, y el sistema no puede reingresar stock a un lote que no existe.
 
 @UseGuards(JwtAuthGuard)
@@ -42,7 +42,7 @@ import { Rol } from '../generated/prisma/client';
 export class ReturnsController {
   constructor(private readonly returnsService: ReturnsService) {}
 
-  // RF-31 / CU-44: sólo el encargado de devolución registra devoluciones
+  // RF-34 / CU-46: sólo el encargado de devolución registra devoluciones
   @UseGuards(RolesGuard)
   @Roles(Rol.ENCARGADO_DEVOLUCION)
   @Post()
@@ -53,7 +53,7 @@ export class ReturnsController {
     return this.returnsService.create(dto, usuario);
   }
 
-  // RF-33 / CU-46: administrador y encargado de devolución consultan devoluciones
+  // RF-36 / CU-48: administrador y encargado de devolución consultan devoluciones
   @UseGuards(RolesGuard)
   @Roles(Rol.ADMINISTRADOR, Rol.ENCARGADO_DEVOLUCION)
   @UsePipes(
@@ -75,7 +75,7 @@ export class ReturnsController {
     return this.returnsService.findOne(id);
   }
 
-  // RF-31 / CU-45: modificar una devolución pendiente
+  // RF-34 / CU-47: modificar una devolución pendiente
   @UseGuards(RolesGuard)
   @Roles(Rol.ENCARGADO_DEVOLUCION)
   @Patch(':id')
@@ -83,7 +83,7 @@ export class ReturnsController {
     return this.returnsService.update(id, dto);
   }
 
-  // RF-32 / RF-34 / CU-47: registrar el resultado de la revisión
+  // RF-35 / RF-37 / CU-49: registrar el resultado de la revisión
   @UseGuards(RolesGuard)
   @Roles(Rol.ENCARGADO_DEVOLUCION)
   @Patch(':id/revision')
